@@ -1,0 +1,2933 @@
+<!doctype html>
+<html lang="si">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New Monis Snacks</title>
+<meta name="theme-color" content="#651f29">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f3ed;color:#271c1c;font:16px system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.55rem,6vw,2.2rem)}
+h2{font-size:1.24rem}
+h3{font-size:1rem}
+.banner{margin:-16px -16px 0;padding:23px 20px;background:#651f29;color:white;border-radius:0 0 18px 18px}
+.banner p{margin-top:7px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}
+button,input,select{font:inherit;border-radius:8px;padding:8px 10px;min-height:44px}
+button{border:1px solid #772735;background:#772735;color:white;cursor:pointer;font-weight:600}
+button.secondary{background:white;color:#651f29}
+button:disabled{opacity:.45;cursor:default}
+input,select{width:100%;border:1px solid #a79390;background:white;color:#271c1c}
+label{display:block;font-size:.9rem;font-weight:600}
+label input,label select{display:block;margin-top:4px}
+section,article{background:white;border:1px solid #e3d8cf;border-radius:14px;padding:16px;margin:12px 0}
+form{display:grid;gap:12px}
+.actions,.staff-options{display:flex;flex-wrap:wrap;gap:8px}
+.password-tools{margin-top:12px}
+.password-tools button{flex:1 1 auto}
+.password-panel{margin-top:14px}
+.password-panel p{font-size:.9rem}
+.password-display{display:flex;gap:8px;align-items:center}
+.password-display input{width:auto;min-height:auto;margin:0}
+.staff-options button[aria-pressed=true]{background:#651f29;color:white}
+.row,.staff-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(80px,1fr) auto;gap:7px;align-items:end;margin-bottom:8px}
+.staff-row{grid-template-columns:minmax(0,1fr) auto}
+.staff-entry{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid #e3d8cf}
+.staff-entry span{flex:1 1 110px;overflow-wrap:anywhere}
+.staff-entry button{flex:none}
+#staff-directory-list{padding:0;margin:10px 0 0;list-style:none}
+.recipe-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.75fr) auto;gap:7px;align-items:end;margin-bottom:9px}
+.recipe-line button,.row button,.staff-row button{padding-inline:12px}
+.store{color:#a51627}.bakery{color:#181818}
+.quantity-preview{margin:10px 0;padding:9px;background:#f7f3ed;border-radius:8px}
+.quantity-preview p{margin:5px 0}
+.quantity-preview summary{margin-bottom:8px}
+.request-ingredient{margin:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.request-ingredient p{grid-column:1/-1;margin:0}
+.batch-columns.single{grid-template-columns:minmax(0,1fr)}
+.single .batch-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;align-items:center}
+.single .batch-code{grid-column:2;grid-row:1/span 4}
+.signature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+@media screen and (max-width:470px){
+ .single .batch-card{display:block}
+ .request-ingredient{grid-template-columns:minmax(0,1fr)}
+}
+table{width:100%;border-collapse:collapse;overflow-wrap:anywhere}
+td,th{text-align:left;border-bottom:1px solid #d9d1cc;padding:3px 6px}
+td:last-child,th:last-child{text-align:right}
+#dashboard > * + *{margin-top:12px}
+#dashboard-totals td,#dashboard-totals th{padding:8px 6px}
+#dashboard-entries{padding-left:1.35rem}
+#dashboard-entries li{margin:8px 0;overflow-wrap:anywhere}
+#print-actions{gap:8px;flex-wrap:wrap}
+#print-actions:not([hidden]){display:flex}
+#print-actions[hidden]{display:none}
+#print-request-picker{margin:10px 0 0;border:1px solid #ded3cd;border-radius:8px}
+#print-request-options{max-height:220px;overflow:auto;margin:8px 0}
+.print-request-choice{display:flex;align-items:center;gap:8px;padding:5px 0;font-weight:500}
+.print-request-choice input{width:18px;height:18px;min-height:0;flex:none;margin:0}
+#print-layout{max-width:18rem}
+#sheet{overflow-x:auto}
+.print-side{width:190mm;margin-inline:auto;font-size:8.5pt;line-height:1.27}
+.print-side + .print-side{margin-top:20px}
+.batch-paper .batch-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.batch-paper .sheet-brand{margin-bottom:3mm}
+.batch-paper .sheet-title{margin-bottom:2mm}
+.batch-paper .sheet-brand h2{font-size:16pt}
+.batch-paper .sheet-title h2{font-size:11pt}
+.batch-paper .batch-card h3{font-size:10pt}
+.batch-paper td,.batch-paper th{padding:2px 4px}
+.batch-slot{min-width:0;height:236mm;break-inside:avoid}
+.compact-paper .batch-slot{height:116mm}
+.compact-paper .batch-columns{gap:3mm 5mm}
+.compact-paper .batch{font-size:6.9pt}
+.compact-paper .batch-card,.compact-paper .batch-meta>div{padding:3px 5px}
+.compact-paper .batch-card h3{font-size:8.7pt;margin:0}
+.compact-paper .batch-number,.compact-paper .batch-code{margin:2px 0 0}
+.compact-paper .batch-code figure{margin:0}
+.compact-paper .batch-code canvas{width:100%;height:6mm}
+.compact-paper td,.compact-paper th{padding:1px 3px}
+.compact-paper .batch-meta,.compact-paper .ingredient-group,.compact-paper .signatures{margin-top:4px}
+.compact-paper .ingredient-group h4{padding:2px 4px}
+.compact-paper .signature{padding:1px 4px;margin-top:0}
+.compact-paper .signature .write-line{min-height:.85em;margin-bottom:0}
+.label-sheet{display:grid;grid-template-columns:repeat(2,2.5in);grid-auto-rows:1.4in;column-gap:10mm;row-gap:10mm;justify-content:center;align-content:start}
+.multi-label-list{display:grid;gap:6px;margin:8px 0}
+.multi-label-row{display:grid;grid-template-columns:auto minmax(0,1fr) 5.5em;gap:8px;align-items:center;padding:6px 8px;border:1px solid #ded3cd;border-radius:8px;background:#fff}
+.multi-label-row input[type=checkbox]{width:1.4em;height:1.4em}
+.multi-label-row small{display:block;color:#4d4643}
+.multi-label-row input[type=number]{width:100%}
+.spice-label{box-sizing:border-box;width:2.5in;height:1.4in;overflow:hidden;border:1px dashed #817171;border-radius:2px;padding:1.2mm 2.2mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;font:700 10pt/1.12 system-ui,sans-serif;color:#242020;break-inside:avoid}
+.spice-label p{margin:0}
+.spice-label .spice-dates{display:flex;justify-content:space-between;gap:2mm}
+.spice-label figure{margin:.8mm 0 0}
+.spice-label canvas{display:block;width:100%;height:12mm}
+.spice-label figcaption{font:700 8pt/1.15 ui-monospace,monospace}
+.spice-label .spice-brand{color:#651f29;font-size:7pt;text-align:left}
+.spice-label h3{font-size:14pt;line-height:1.08;margin:.4mm 0;color:#651f29;overflow-wrap:anywhere;max-height:2.2em;overflow:hidden}
+.spice-label .spice-long-name{font-size:11.5pt}
+.spice-label h3.spice-two-line{max-height:none;margin:0}
+.spice-label .spice-si{display:block;font:800 16pt/1.12 'Noto Sans Sinhala','Iskoola Pota','Nirmala UI',system-ui,sans-serif;-webkit-text-stroke:.25px currentColor}
+.spice-label .spice-en{display:block;font-size:11pt;line-height:1.1}
+.spice-label .spice-long-name .spice-si{font-size:13pt}
+.spice-label .spice-long-name .spice-en{font-size:9.5pt}
+.spice-label figure{margin:.6mm 0 .45mm}
+.spice-label canvas{display:block;width:min(100%,70mm);height:6.3mm;margin:0 auto .35mm;background:#fff}
+.spice-label figcaption{font:6.25pt/1.1 ui-monospace,monospace}
+.stock-scroll{overflow-x:auto}
+.stock-sheet table{margin-top:10px}
+.stock-sheet td:first-child{min-width:8em;overflow-wrap:anywhere}
+@media screen{#sheet:has(.stock-sheet){display:none}}
+.sheet-brand{border-bottom:1px solid #772735;padding-bottom:7px;margin-bottom:7px}
+.sheet-brand h2{color:#772735;font-size:1.4rem}
+.sheet-title{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:12px}
+.batch-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm;align-items:start}
+.batch{min-width:0;overflow-wrap:anywhere}
+.batch-card,.batch-meta,.ingredient-group,.signature{border:1px solid #ded3cd;border-radius:6px}
+.batch-card{padding:8px;background:#f6f2ef}
+.batch-card h3{font-size:1.1rem;margin:2px 0}
+.batch-label{display:block;font-size:.78em;color:#4d4643}
+.batch-number{margin:6px 0}
+.batch-number strong{display:block}
+.batch-code{text-align:center;margin-top:4px}
+.batch-code figure{margin:3px 0 0}
+.batch-code canvas{display:block;width:min(100%,70mm);height:8mm;margin:auto}
+.batch-code figcaption{font:0.78em ui-monospace,monospace;margin-top:2px}
+.batch-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+.batch-meta > div{padding:6px}
+.batch-meta > div:nth-child(even){border-left:1px solid #ded3cd}
+.batch-meta > div:nth-child(n+3){border-top:1px solid #ded3cd}
+.batch-meta strong{display:block;min-height:1.2em}
+.ingredient-group{color:#271c1c;--group-color:#4d4643;--group-tint:#eeeae7;margin-top:8px}
+.ingredient-group.store{--group-color:#752635;--group-tint:#f5e9ec}
+.ingredient-group.bakery{--group-color:#155753;--group-tint:#e8f2f0}
+.ingredient-group h4{margin:0;padding:5px 6px;color:white;background:var(--group-color);border-radius:5px 5px 0 0}
+.ingredient-group table{table-layout:fixed}
+.ingredient-group th{background:var(--group-tint)}
+.ingredient-group th:first-child{width:48%}
+.ingredient-group th:not(:first-child),.ingredient-group td:not(:first-child){text-align:right}
+.ingredient-group tr:last-child td{border-bottom:0}
+.write-line{display:block;border-bottom:1px solid #77716e;min-height:1em}
+.ingredient-group th:last-child,.ingredient-group td:last-child{text-align:left}
+.lot-line{width:100%}
+.signatures{margin-top:8px}
+.batch-printed{margin:6px 0 0;text-align:right;font-size:.8em;color:#4d4643}
+.compact-paper .batch-printed{margin-top:2px}
+.signatures h4{margin:0 0 3px}
+.signature{padding:4px 6px;margin-top:3px}
+.signature strong{display:block}
+.signature .write-line{min-height:1.55em;margin-bottom:2px}
+#notice{min-height:1.35em;color:#651f29;margin-top:8px}
+#connection{font-size:.85rem}
+@media screen and (max-width:760px){
+ .label-sheet{width:100%;min-width:2.5in;grid-template-columns:2.5in;row-gap:4mm}
+}
+@media screen and (max-width:580px){
+ .recipe-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .recipe-line label:first-child,.recipe-line label:nth-child(4){grid-column:1/-1}
+ .batch-columns{grid-template-columns:minmax(0,1fr)}
+}
+@page{size:A4;margin:10mm}
+@media print{
+ body{background:white;font-size:8.5pt;line-height:1.32;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{max-width:none;padding:0}
+ main>:not(#sheet){display:none!important}
+ #sheet{margin:0;padding:0;border:0}
+ .print-side + .print-side{margin:0;break-before:page;page-break-before:always}
+ .sheet-brand,.sheet-title{break-after:avoid}
+ .sheet-brand h2{font-size:18pt}
+ .sheet-title h2{font-size:13pt}
+ .batch-card h3{font-size:11pt}
+ .batch-card,.batch-meta,.signature,tr{break-inside:avoid}
+ .ingredient-group h4,.signatures h4{break-after:avoid}
+ td,th{padding:2px 4px}
+ #sheet{overflow:visible}
+ .print-side{width:100%}
+ .batch-paper .sheet-brand h2{font-size:16pt}
+ .batch-paper .sheet-title h2{font-size:11pt}
+ .batch-paper .batch-card h3{font-size:10pt}
+ .compact-paper .batch-card h3{font-size:8.7pt}
+}
+[hidden]{display:none!important}
+</style>
+<main>
+<header class="banner">
+<h1>New Monis Snacks</h1>
+<p>Bakery Snacks · Maggona</p>
+<p id="connection" role="status"></p>
+<p id="app-version"></p>
+</header>
+<section id="sign-in-panel">
+<form id="app-sign-in">
+<h2>Sign in / පිවිසෙන්න</h2>
+<label>Username <input id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="128"></label>
+<label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+<label class="password-display"><input id="show-login-password" type="checkbox"> Show password</label>
+<button id="login-submit">Sign in</button>
+</form>
+<div class="actions password-tools">
+<button type="button" class="secondary" id="open-password-change">Change password</button>
+<button type="button" class="secondary" id="open-password-recovery">Forgot password?</button>
+</div>
+<form class="password-panel" id="password-change" hidden>
+<h2>Change password / මුරපදය වෙනස් කරන්න</h2>
+<label>Username <input id="change-username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="128"></label>
+<label>Current password <input id="change-current" type="password" autocomplete="current-password" required></label>
+<label>New password <input id="change-new" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<label>Confirm new password <input id="change-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<button>Save new password</button>
+</form>
+<div class="password-panel" id="password-recovery" hidden>
+<form id="recovery-send">
+<h2>Forgot password / මුරපදය අමතකද?</h2>
+<p>Admin password එක සඳහා ලියාපදිංචි email එකට reset link එකක් ගන්න. Staff login එකක් සඳහා Admin ට කියන්න.</p>
+<button>Send Admin recovery email</button>
+</form>
+<form class="password-panel" id="recovery-complete">
+<p>Email එකේ reset link එක ඔබාගෙන ඉඳලා Copy link address තෝරන්න. ඒ link එක පහළින් paste කරන්න.</p>
+<label>Recovery link <input id="recovery-link" type="password" autocomplete="off" required maxlength="4096"></label>
+<label>New password <input id="recovery-new" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<label>Confirm new password <input id="recovery-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<button>Reset Admin password</button>
+</form>
+</div>
+<p id="password-status" class="password-panel" role="status"></p>
+</section>
+<nav id="app-nav" aria-label="App sections" hidden>
+<button class="secondary" type="button" id="back-view" hidden>← Back</button>
+<button class="secondary" type="button" data-view="work">Request</button>
+<button class="secondary" type="button" data-view="presets">Recipes</button>
+<button class="secondary" type="button" data-view="bakery-labels">Upper Bakery Labels</button>
+<button class="secondary" type="button" data-view="bakery-stock">Upper Bakery Stock</button>
+<button class="secondary" type="button" data-view="saved">History</button>
+<button class="secondary" type="button" data-view="staff-directory">Staff</button>
+<button class="secondary" type="button" data-view="sync-panel">Sync</button>
+<button class="secondary" type="button" id="accounts-tab" data-view="user-accounts" hidden>Users</button>
+<button class="secondary" type="button" id="dashboard-tab" data-view="dashboard" hidden>Dashboard</button>
+<button class="secondary" type="button" id="refresh-app">Refresh</button>
+<button class="secondary" type="button" id="nav-logout">Log out</button>
+</nav>
+<button type="button" id="install-update" hidden>Install update</button>
+<p id="update-status" role="status" hidden></p>
+<section id="presets" hidden>
+<div class="actions password-tools"><button type="button" id="choose-recipe-pdf" class="secondary">Import recipe PDF</button></div>
+<label id="recipe-pdf-choice" hidden>කෑම වර්ගය / Recipe <select id="recipe-pdf-product"></select></label>
+<p id="recipe-pdf-status" role="status"></p>
+<form id="recipe">
+<h2>Recipe presets</h2>
+<label>Recipe එකක් තෝරන්න / Edit preset <select id="edit-recipe"></select></label>
+<label>කෑමේ නම / Product name <input id="product" list="products" required maxlength="60"></label>
+<datalist id="products"></datalist>
+<label>Recipe එකෙන් හදන ගණන / Base yield <input id="base" type="number" min="1" step="1" required value="50"></label>
+<div id="ingredients"></div>
+<datalist id="recipe-ingredient-options"></datalist>
+<div class="actions"><button id="add-ingredient" class="secondary" type="button">+ Ingredient</button><button>Save on this phone</button><button id="publish-recipe" hidden>Publish to phones</button></div>
+</form>
+</section>
+<section id="bakery-stock" hidden>
+<h2>උඩ බේකරි තොගය / Upper Bakery Stock</h2>
+<p>මේ device එකේ සුරකියි / Saved on this device</p>
+<form id="bakery-ingredient-form" class="password-panel">
+<h3>අලුත් අමුද්‍රව්‍යයක් / New ingredient</h3>
+<label>අමුද්‍රව්‍ය නම / Ingredient name <input id="bakery-ingredient-name" maxlength="100" required></label>
+<label>ඒකකය / Unit <select id="bakery-ingredient-unit" required></select></label>
+<div class="actions"><button>Add ingredient</button></div>
+</form>
+<form id="bakery-stock-form" class="password-panel">
+<h3>තොග සටහන / Stock entry</h3>
+<label>අමුද්‍රව්‍යය / Ingredient <select id="bakery-stock-product" required></select></label>
+<label>ඒකකය / Stock unit <select id="bakery-stock-unit" required></select></label>
+<label>සටහන / Entry type
+<select id="bakery-stock-kind"><option value="in">Stock in / ලැබුණු තොග</option><option value="out">Stock out / භාවිත කළ තොග</option><option value="opening">Opening balance / ආරම්භක ඉතිරිය</option></select>
+</label>
+<label>ප්‍රමාණය / Quantity <input id="bakery-stock-quantity" type="number" min="0" max="999999999" step="0.001" required></label>
+<label>සටහනක් / Note <input id="bakery-stock-note" maxlength="100"></label>
+<div class="actions"><button id="save-bakery-stock">Save stock entry</button></div>
+</form>
+<p id="bakery-stock-status" role="status"></p>
+<div class="actions password-tools"><button id="print-bakery-stock" type="button" class="secondary">Print ingredient stock sheet</button></div>
+<div id="bakery-stock-summary" class="stock-scroll"></div>
+<details id="bakery-stock-history"><summary>Stock history</summary><div id="bakery-stock-entries" class="stock-scroll"></div></details>
+</section>
+<section id="work" hidden>
+<form id="request">
+<h2>Stores Request</h2>
+<label>නිෂ්පාදන දිනය / Production date <input id="date" type="date" required></label>
+<h3>වැඩ කරන අය / Staff</h3>
+<div class="staff-options" id="staff-options"></div>
+<div class="staff-row"><input id="staff" aria-label="Staff name" placeholder="නම / Staff name" maxlength="80"><button class="secondary" id="add-staff" type="button">+ Add</button></div>
+<ul id="assigned"></ul>
+<p id="staff-empty" hidden>Staff නම් එකතු කරන්න. ඉන්පසු මේ request එකට අදාළ අය තෝරන්න.</p>
+<h3>හදන කෑම / Products</h3>
+<div id="items"></div>
+<div id="live"></div>
+<div class="actions"><button id="add" class="secondary" type="button">+ Product</button><button id="save">Save request</button></div>
+</form>
+<label>Print කරන්න තියෙන requests / Pending requests <select id="pending"></select></label>
+</section>
+<section id="bakery-labels" hidden>
+<h2>Upper Bakery ingredient labels</h2>
+<form id="bakery-label-form" class="password-panel">
+<label>සුරැකි කාණ්ඩ / Saved batches <select id="bakery-label-select"></select></label>
+<div class="actions"><button id="bakery-label-new" class="secondary" type="button">+ අලුත් කාණ්ඩය / New Batch</button></div>
+<label>අමුද්‍රව්‍යය / Ingredient name <input id="bakery-label-name" list="bakery-label-ingredients" maxlength="100" required></label>
+<datalist id="bakery-label-ingredients"></datalist>
+<label>කාණ්ඩ අංකය / Batch number <input id="bakery-label-batch" readonly placeholder="Auto on save"></label>
+<label>Manufacture date <input id="bakery-label-mfg" type="date" required></label>
+<label>Expiry date <input id="bakery-label-expiry" type="date" required></label>
+<label>Label copies <input id="bakery-label-copies" type="number" min="1" max="80" step="1" value="1" required></label>
+<div class="actions">
+<button id="bakery-label-save" type="submit">Save &amp; preview</button>
+<button id="print-bakery-labels" type="button" class="secondary" disabled>Print A4 labels</button>
+</div>
+<p id="bakery-label-status" role="status"></p>
+</form>
+<div class="password-panel" id="multi-label-panel">
+<h3>කාණ්ඩ කිහිපයක් එකට / Print several batches</h3>
+<p class="batch-label">Tick කරලා එකින් එකට label ගාණ දාන්න. 2.5 × 1.4 inch · තීරු 2 · 1 cm පරතරය · A4 එකකට 12.</p>
+<div class="actions"><button id="multi-label-all" class="secondary" type="button">සියල්ල / Select all</button><button id="multi-label-none" class="secondary" type="button">ඉවත් / Clear</button></div>
+<div id="multi-label-list" class="multi-label-list"></div>
+<p id="multi-label-total" role="status"></p>
+<div class="actions"><button id="print-multi-labels" type="button" disabled>Print selected A4 labels</button></div>
+</div>
+</section>
+<section id="staff-directory" hidden>
+<form id="staff-directory-form">
+<h2>සේවක ලැයිස්තුව / Staff</h2>
+<label>නම / Name <input id="staff-directory-name" required maxlength="80"></label>
+<div class="actions">
+<button id="staff-directory-submit">Add staff</button>
+<button type="button" class="secondary" id="staff-directory-cancel" hidden>Cancel edit</button>
+</div>
+</form>
+<p id="staff-directory-empty">සේවක නම් තවම එකතු කරලා නැහැ.</p>
+<ul id="staff-directory-list"></ul>
+</section>
+<section id="saved" hidden>
+<h2>Saved requests</h2>
+<label>Request <select id="history"></select></label>
+<details id="reset-panel" hidden>
+<summary>Master Reset</summary>
+<p>Cloud එකේ සහ sync කරන phones/tablets වල request history එක clear කරන්න.</p>
+<form id="reset-form" class="password-panel">
+<p id="reset-count"></p>
+<label>තහවුරු කරන්න RESET type කරන්න <input id="reset-confirm" autocomplete="off" required maxlength="5" pattern="RESET"></label>
+<button id="reset-submit" disabled>Clear request history</button>
+<p id="reset-status" role="status" aria-live="polite"></p>
+</form>
+</details>
+</section>
+<section id="dashboard" hidden>
+<h2>අද Snack Requests / Today's Snack Requests</h2>
+<p id="dashboard-status" role="status"></p>
+<p id="dashboard-sync-status" role="status"></p>
+<button id="dashboard-sync-now" type="button" class="secondary">Sync now</button>
+<table id="dashboard-totals" hidden>
+<thead><tr><th scope="col">කෑම වර්ගය / Product</th><th scope="col">ඉල්ලූ ගණන / Requested qty</th></tr></thead>
+<tbody id="dashboard-products"></tbody>
+</table>
+<details id="dashboard-details" hidden>
+<summary>අද Requests / Today's entries</summary>
+<ul id="dashboard-entries"></ul>
+</details>
+</section>
+<section id="sync-panel" hidden>
+<h2>Phone sync</h2>
+<p id="sync-status" role="status"></p>
+<div class="actions"><button type="button" id="sync-now">Sync now</button><button type="button" class="secondary" id="sync-logout">Sign out</button></div>
+<div class="actions"><button type="button" class="secondary" id="update-settings">Update settings</button></div>
+</section>
+<section id="user-accounts" hidden>
+<form id="create-staff">
+<h2>Create staff login</h2>
+<label>Username <input id="staff-username" autocapitalize="none" spellcheck="false" autocomplete="off" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}"></label>
+<label>Password <input id="staff-password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<button id="create-staff-submit">Create user</button>
+<p id="create-staff-status" role="status"></p>
+</form>
+<div class="password-panel">
+<h2>Staff logins</h2>
+<button type="button" class="secondary" id="refresh-logins">Refresh list</button>
+<p id="staff-login-list-status" role="status"></p>
+<ul id="staff-login-list" style="list-style:none;padding:0"></ul>
+</div>
+<form class="password-panel" id="edit-staff-login" hidden>
+<h2>Edit staff username</h2>
+<label>New username <input id="edit-staff-username" autocapitalize="none" spellcheck="false" autocomplete="off" required minlength="3" maxlength="32"></label>
+<div class="actions"><button>Save username</button><button type="button" class="secondary" id="cancel-edit-staff">Cancel</button></div>
+</form>
+<form class="password-panel" id="delete-staff-login" hidden>
+<h2>Delete staff login?</h2>
+<p id="delete-staff-description"></p>
+<div class="actions"><button>Delete login</button><button type="button" class="secondary" id="cancel-delete-staff">Cancel</button></div>
+</form>
+<p id="manage-staff-status" class="password-panel" role="status"></p>
+<form class="password-panel" id="reset-staff-login">
+<h2>Reset staff password</h2>
+<label>Staff username <input id="reset-staff-username" autocapitalize="none" spellcheck="false" autocomplete="off" required maxlength="32"></label>
+<label>Temporary password <input id="reset-staff-password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<button>Reset staff password</button>
+<p id="reset-staff-status" role="status"></p>
+</form>
+<form class="password-panel" id="change-admin-password">
+<h2>Change Admin password</h2>
+<label>Current password <input id="admin-current-password" type="password" autocomplete="current-password" required></label>
+<label>New password <input id="admin-new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<label>Confirm new password <input id="admin-confirm-password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+<button>Save Admin password</button>
+<p id="admin-password-status" role="status"></p>
+</form>
+</section>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="print-batches" hidden>
+<label>A4 batch sheet layout
+<select id="print-layout"><option value="2">2 per side · 2 columns</option><option value="4">4 per side · 2 × 2</option></select>
+</label>
+<fieldset id="print-request-picker">
+<legend>Print කරන්න requests තෝරන්න / Select requests</legend>
+<div class="actions">
+<button id="select-pending-for-print" type="button" class="secondary">Select all pending</button>
+<button id="clear-extra-print-requests" type="button" class="secondary">Clear extra selections</button>
+</div>
+<div id="print-request-options"></div>
+<p id="print-request-total" role="status"></p>
+</fieldset>
+</section>
+<section id="print-expiry" hidden>
+<form id="print-expiry-form">
+<h2>Expiry date අවශ්‍යයි</h2>
+<div id="print-expiry-dates"></div>
+<button type="submit">Save expiry dates</button>
+</form>
+</section>
+<div id="print-actions" hidden>
+<button id="print" type="button">Print A4</button>
+<button id="print-complete" type="button" class="secondary" hidden>Print complete · Move to History</button>
+</div>
+<article id="sheet" hidden></article>
+</main>
+<script>
+const nativeShell = location.hostname === 'appassets.androidplatform.net';
+const webAppVersion = '1.0.39';
+function openPrintView() {
+  if (nativeShell) location.href = '/print-request';
+  else setTimeout(() => window.print(), 60);
+}
+
+
+'use strict';
+const byId = id => document.getElementById(id);
+const names = ['Rolls', 'Patties', 'Samosa'];
+const chartProducts = ['බිත්තර රෝල්', 'මාළු රෝල්', 'චිකන් රෝල්', 'ක්‍රිබයිටි'];
+const storeIngredients = [
+  ['අල කුඩු', 'g', [300, 350, 100, 75]],
+  ['ලීක්ස්', 'g', [75, 150, 0, 0]],
+  ['කැරට්', 'g', [75, 175, 0, 0]],
+  ['රට ළූණු', 'g', [60, 35, 700, 400]],
+  ['මාදුරු', 'g', [6, 18, 10, 5]],
+  ['සුදු ළූණු', 'g', [6, 18, 10, 5]],
+  ['බිත්තර', 'ගණන', [17, 0, 0, 13]],
+  ['සැමන්', 'tin', [0, 1, 0, 0]],
+  ['කුකුළු මස්', 'g', [0, 0, 850, 550]],
+  ['කොච්චි', 'g', [0, 0, 50, 30]],
+  ['එළවළු තෙල්', 'g', [150, 210, 350, 200]],
+];
+const bakeryIngredients = [
+  ['කෑලි මිරිස්', 'g', [15, 30, 30, 20]],
+  ['ගම්මිරිස්', 'g', [15, 30, 30, 20]],
+  ['මිරිස් කුඩු', 'g', [6, 8, 10, 6]],
+  ['කහ කුඩු', 'g', [3, 6, 6, 2]],
+  ['ලුණු කුඩු', 'g', [20, 28, 30, 20]],
+  ['මාළු සෝස්', 'මේස හැඳි', [0, 2, 0, 0]],
+];
+const snackProducts = ['Patties', 'Samosa', 'Fish Cutlet', 'Egg Cutlet', 'Chicken Cutlet', 'Cheese Cutlet'];
+const snackYields = [50, 50, 20, 20, 20, 20];
+const snackStoreIngredients = [
+  ['අල', 'g', [400, 400, 250, 150, 130, 200]],
+  ['ලීක්ස්', 'g', [150, 150, 0, 40, 90, 160]],
+  ['කැරට්', 'g', [150, 150, 0, 40, 90, 160]],
+  ['රතු ළූණු', 'g', [90, 90, 50, 25, 22, 40]],
+  ['ඉඟුරු', 'g', [25, 25, 10, 6, 6, 12]],
+  ['සුදු ළූණු', 'g', [25, 25, 10, 6, 6, 12]],
+  ['බිත්තර', 'ගණන', [0, 0, 0, 5, 0, 0]],
+  ['සැමන්', 'tin', [1, 0, 0.5, 0, 0, 0]],
+  ['වියළි මිදි', 'Raisins', 'වියළි මිදි / Raisins', 'Dried Grapes', 'Dry Raisins', 'වියලි මිදි'],
+  ['රටකජු', 'g', [0, 50, 0, 0, 0, 0]],
+  ['ග්‍රීන් පීස්', 'g', [0, 50, 0, 0, 0, 0]],
+  ['වියළි මිදි', 'g', [0, 50, 0, 0, 0, 0]],
+  ['කුකුළු මස්', 'g', [0, 0, 0, 0, 150, 0]],
+  ['මොසරෙල්ලා චීස්', 'g', [0, 0, 0, 0, 0, 200]],
+  ['එළවළු තෙල්', 'g', [350, 300, 100, 100, 50, 100]],
+];
+const snackBakeryIngredients = [
+  ['ගම්මිරිස්', 'g', [35, 35, 15, 10, 12, 20]],
+  ['කෑලි මිරිස්', 'g', [35, 35, 18, 10, 12, 24]],
+  ['මිරිස් කුඩු', 'g', [10, 10, 8, 5, 4, 4]],
+  ['කහ කුඩු', 'g', [5, 5, 2, 2, 2, 4]],
+  ['ලුණු කුඩු', 'g', [30, 30, 10, 8, 8, 15]],
+  ['සෝස්', 'මේස හැඳි', [2, 0, 1, 0, 0, 0]],
+];
+
+function chartPresets(products, yields, store, bakery) {
+  return Object.fromEntries(products.map((product, index) => {
+    const lines = [];
+    for (const [source, ingredients] of [['store', store], ['bakery', bakery]]) {
+      for (const [name, unit, amounts] of ingredients) {
+        const amount = amounts[index];
+        if (amount > 0) lines.push({name, unit, amount, source});
+      }
+    }
+    return [product, {base:yields[index], lines}];
+  }));
+}
+
+const recipeKey = 'monis-snacks-recipes';
+const saltToTaste = 'රස අනුව';
+const chartRecipes = {
+  'Samosa Sheet පිටි මිශ්‍රණය': {
+    base: 50,
+    lines: [
+      {name:'පිටි', amount:800, unit:'g'},
+      {name:'Beehive මාජරින්', amount:160, unit:'g'},
+      {name:'බිත්තර', amount:2, unit:'ගණන'},
+      {name:'ලුණු', amount:null, unit:saltToTaste},
+      {name:'වතුර', amount:250, unit:'g පමණ (අවශ්‍ය පමණට)'},
+    ],
+  },
+  'Rolls තෝසේ පිටි මිශ්‍රණය': {
+    base: 50,
+    lines: [
+      {name:'පිටි', amount:1.5, unit:'kg'},
+      {name:'බිත්තර', amount:2, unit:'ගණන'},
+      {name:'ලුණු', amount:null, unit:saltToTaste},
+    ],
+  },
+  ...chartPresets(chartProducts, [50, 50, 50, 50], storeIngredients, bakeryIngredients),
+  ...chartPresets(snackProducts, snackYields, snackStoreIngredients, snackBakeryIngredients),
+};
+const catalogKey = 'monis-snacks-shared-recipes';
+let catalog = JSON.parse(localStorage.getItem(catalogKey) || '{"revision":null,"recipes":{}}');
+let recipeSyncBusy = false;
+
+function loadRecipes(overrides) {
+  return Object.fromEntries(Object.entries({...chartRecipes, ...overrides, ...catalog.recipes})
+    .filter(([, preset]) => preset != null)
+    .map(([name, preset]) => [name, {
+      ...preset,
+      lines: preset.lines.map(line => {
+        const salmon = ['සැමන්', 'salmon'].includes(line.name.trim().toLowerCase());
+        const unit = (line.unit || '').trim().toLowerCase();
+        return salmon && ['', 'ටින්', 'tin'].includes(unit) ? {...line, unit:'tin'} : line;
+      }),
+    }]));
+}
+let savedRecipeOverrides = JSON.parse(localStorage.getItem(recipeKey) || '{}');
+let recipes = loadRecipes(savedRecipeOverrides);
+let editingRecipeName = '';
+let editingRecipeRevision = null;
+let importedRecipeDraft = false;
+let importedRecipeChoices = [];
+const requestsKey = 'monis-snacks-requests';
+function savedRequests() {
+  return JSON.parse(localStorage.getItem(requestsKey) || '[]');
+}
+const requests = savedRequests();
+const printedKey = 'monis-snacks-printed-requests';
+const printedRequests = new Set(JSON.parse(localStorage.getItem(printedKey) || '[]'));
+let activeView;
+const previousViews = [];
+let pendingId = '';
+let historyId = '';
+const number = new Intl.NumberFormat('en-LK', {maximumSignificantDigits: 10, useGrouping: false});
+const businessDayFormat = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Colombo'});
+byId('date').value = businessDayFormat.format(new Date());
+
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+function productNames() {
+  return [...new Set([...names.filter(name => (Object.hasOwn(catalog.recipes, name) ? catalog.recipes[name] : savedRecipeOverrides[name]) !== null), ...Object.keys(recipes)])];
+}
+function refreshProducts(previous = '', renamed = '') {
+  byId('products').replaceChildren(...productNames().map(name => new Option(name)));
+  const editor = byId('edit-recipe');
+  editor.replaceChildren(new Option('අලුත් Recipe / New recipe', ''), ...Object.keys(recipes).map(name => new Option(name)));
+  editor.value = editingRecipeName;
+  for (const select of byId('items').querySelectorAll('select')) {
+    const selected = select.value;
+    select.replaceChildren(new Option('Item තෝරන්න', ''), ...productNames().map(name => new Option(name)));
+    select.value = previous && selected === previous ? renamed : selected;
+  }
+}
+function field(label, input) {
+  const wrapper = element('label', label);
+  wrapper.append(input);
+  return wrapper;
+}
+function sourceMenu(value) {
+  const select = element('select');
+  select.name = 'ingredient-source';
+  select.append(new Option('තෝරන්න / Select', ''), new Option('Main Stores', 'store'), new Option('Upper Bakery', 'bakery'));
+  select.value = value || '';
+  select.className = select.value;
+  select.onchange = () => { select.className = select.value; };
+  return select;
+}
+const ingredientUnits = ['g', 'kg', 'packs', 'pcs', 'ml', 'l', 'tin'];
+function unitMenu(value) {
+  const select = element('select');
+  const choices = value && !ingredientUnits.includes(value) ? [...ingredientUnits, value] : ingredientUnits;
+  select.name = 'ingredient-unit';
+  select.required = true;
+  select.append(new Option('තෝරන්න / Select', ''), ...choices.map(unit => new Option(unit)));
+  select.value = value || '';
+  return select;
+}
+function ingredientRow(line = {}) {
+  const row = element('div');
+  row.className = 'recipe-line';
+  const name = element('input');
+  Object.assign(name, {required:true, value:line.name || '', maxLength:100});
+  name.setAttribute('list','recipe-ingredient-options');
+  const amount = element('input');
+  Object.assign(amount, {type:'number', step:'any', value:line.amount ?? ''});
+  const unit = unitMenu(line.unit);
+  const source = sourceMenu(line.source);
+  source.required = true;
+  const remove = element('button', '×');
+  Object.assign(remove, {type:'button', className:'secondary', ariaLabel:'Remove ingredient'});
+  remove.onclick = () => {
+    row.remove();
+    if (!byId('ingredients').children.length) ingredientRow();
+  };
+  row.append(field('අමුද්‍රව්‍යය / Ingredient', name), field('ප්‍රමාණය / Amount', amount), field('ඒකකය / Unit', unit), field('ලබාගන්න තැන / Source', source), remove);
+  byId('ingredients').append(row);
+}
+byId('add-ingredient').onclick = () => ingredientRow();
+ingredientRow();
+
+function editPreset() {
+  const name = byId('product').value.trim();
+  const preset = Object.hasOwn(recipes, name) ? recipes[name] : null;
+  editingRecipeName = preset ? name : '';
+  editingRecipeRevision = catalog.revision;
+  importedRecipeDraft = false;
+  byId('edit-recipe').value = editingRecipeName;
+  byId('base').value = preset?.base ?? 50;
+  byId('ingredients').replaceChildren();
+  for (const line of preset?.lines ?? [{}]) ingredientRow(line);
+}
+byId('product').addEventListener('change', () => {
+  if (!importedRecipeDraft && !editingRecipeName && Object.hasOwn(recipes, byId('product').value.trim())) editPreset();
+});
+byId('edit-recipe').addEventListener('change', event => {
+  byId('product').value = event.target.value;
+  editPreset();
+});
+byId('recipe').addEventListener('submit', async event => {
+  event.preventDefault();
+  const publish = event.submitter?.id === 'publish-recipe';
+  const name = byId('product').value.trim();
+  const base = Number(byId('base').value);
+  const lines = Array.from(byId('ingredients').children, row => {
+    const [name, amount] = row.querySelectorAll('input');
+    const unit = row.querySelector('[name="ingredient-unit"]').value;
+    const source = row.querySelector('[name="ingredient-source"]').value;
+    return {name:name.value.trim(), amount:amount.value === '' ? null : Number(amount.value), unit, source};
+  });
+  if (!name || !Number.isSafeInteger(base) || base < 1 || !lines.length ||
+      lines.some(line => !line.name || !line.unit || (!publish && !line.source) || !validIngredientAmount(line))) {
+    notify('Recipe එකේ නම, ප්‍රමාණ, ඒකක සහ ලබාගන්න තැන පරීක්ෂා කරන්න.');
+    return;
+  }
+  const previous = editingRecipeName;
+  const renamed = previous && previous !== name;
+  const current = JSON.parse(localStorage.getItem(recipeKey) || '{}');
+  if (importedRecipeDraft && Object.hasOwn(loadRecipes(current), name)) {
+    notify('මේ නමෙන් recipe එකක් තියෙනවා. Import කරන recipe එකට අලුත් නමක් දෙන්න.');
+    return;
+  }
+  if (renamed && Object.hasOwn(loadRecipes(current), name)) {
+    notify('මේ නමෙන් recipe එකක් දැනටමත් තියෙනවා.');
+    return;
+  }
+  if (publish) {
+    const changes = {[name]:{base, lines}};
+    if (renamed) changes[previous] = null;
+    if (!navigator.onLine && syncRole==='admin' && catalog.revision!==null) {
+      const key=recipeQueue31();
+      if(localStorage.getItem(key)) return notify('A recipe is already queued. Save locally until it syncs.');
+      localStorage.setItem(key,JSON.stringify({args:[changes,editingRecipeRevision ?? catalog.revision,previous,name]}));
+      return notify('Recipe queued for publishing on reconnect.');
+    }
+    if (await syncRecipeCatalog(changes, editingRecipeRevision ?? catalog.revision, previous, name)) {
+      byId('product').value = name;
+      editingRecipeName = name;
+      refreshProducts(previous, name);
+      editPreset();
+      preview();
+      notify(name + ' අනෙක් ෆෝන්වලට publish කළා.');
+    }
+    return;
+  }
+  if (Object.hasOwn(catalog.recipes, name) || Object.hasOwn(catalog.recipes, previous)) {
+    notify('Shared recipe එක වෙනස් කරන්න Admin ගිණුමෙන් Publish කරන්න.');
+    return;
+  }
+  const updated = {...current, [name]:{base, lines}};
+  if (renamed) {
+    if (Object.hasOwn(chartRecipes, previous) || names.includes(previous)) updated[previous] = null;
+    else delete updated[previous];
+  }
+  try {
+    localStorage.setItem(recipeKey, JSON.stringify(updated));
+  } catch {
+    notify('Recipe එක save කරන්න බැරි වුණා.');
+    return;
+  }
+  savedRecipeOverrides = updated;
+  recipes = loadRecipes(updated);
+  editingRecipeName = name;
+  importedRecipeDraft = false;
+  byId('product').value = name;
+  for (const row of byId('items').children) {
+    const selected = row.querySelector('select').value;
+    if (selected === name || (renamed && selected === previous)) overrides.delete(row);
+  }
+  refreshProducts(renamed ? previous : '', name);
+  refreshIngredientChoices();
+  preview();
+  notify(name + ' recipe saved.');
+});
+
+let webRecipePdf = null;
+byId('choose-recipe-pdf').onclick = () => {
+  byId('recipe-pdf-status').textContent = '';
+  if (nativeShell) {
+    location.href = '/choose-recipe-pdf';
+    return;
+  }
+  const picker = element('input');
+  Object.assign(picker, {type:'file', accept:'application/pdf,.pdf'});
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return recipePdfPickerResult('cancelled');
+    if (file.size > 8 * 1024 * 1024) return recipePdfPickerResult('too-large');
+    try { webRecipePdf = new Uint8Array(await file.arrayBuffer()); }
+    catch { return recipePdfPickerResult('invalid'); }
+    recipePdfPickerResult('ready');
+  };
+  picker.click();
+};
+
+async function recipePdfPickerResult(result) {
+  if (!session || activeView !== 'presets') return;
+  const status = byId('recipe-pdf-status');
+  if (result !== 'ready') {
+    status.textContent = {
+      cancelled:'',unavailable:'Android file picker එක විවෘත කරන්න බැරි වුණා.',
+      invalid:'PDF එක කියවන්න බැරි වුණා.', 'too-large':'8 MB ට අඩු PDF එකක් තෝරන්න.'
+    }[result] || '';
+    return;
+  }
+  const account = session;
+  const button = byId('choose-recipe-pdf');
+  status.textContent = 'PDF එක කියවනවා…';
+  button.disabled = true;
+  try {
+    let pdfBytes = webRecipePdf;
+    webRecipePdf = null;
+    if (!pdfBytes) {
+      const input = await fetch('/recipe-import.pdf', {cache:'no-store'});
+      if (!input.ok) throw new Error('missing-file');
+      pdfBytes = new Uint8Array(await input.arrayBuffer());
+    }
+    const {extractRecipePdf} = await import(nativeShell ? '/recipe-pdf.mjs' : './recipe-pdf.mjs');
+    const parsed = await extractRecipePdf(pdfBytes);
+    if (!session || account !== session || activeView !== 'presets') return;
+    importedRecipeChoices = parsed.choices;
+    const picker = byId('recipe-pdf-product');
+    const choice = byId('recipe-pdf-choice');
+    choice.hidden = importedRecipeChoices.length < 2;
+    picker.replaceChildren(...importedRecipeChoices.map((recipe,index) => new Option(recipe.name || 'Recipe', index)));
+    if (!importedRecipeChoices.length) {
+      status.textContent = 'අමුද්‍රව්‍ය කියවීමට නොහැකි වුණා. Text select කරන්න පුළුවන් recipe PDF එකක් තෝරන්න.';
+      return;
+    }
+    applyRecipeImport(0);
+    status.textContent = 'නම, yield, ප්‍රමාණ, units සහ sources පරීක්ෂා කර Save කරන්න.'
+      + (parsed.review ? ' PDF එකේ හිස් හෝ කියවීමට නොහැකි පේළි තිබේද බලන්න.' : '');
+  } catch (error) {
+    if (!session || account !== session) return;
+    status.textContent = error.message === 'page-limit'
+      ? 'පිටු 20ක් දක්වා ඇති PDF එකක් තෝරන්න.'
+      : 'PDF එක import කරන්න බැරි වුණා. Password එකක් නැති recipe PDF එකක් තෝරන්න.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function applyRecipeImport(index) {
+  const recipe = importedRecipeChoices[index];
+  if (!recipe) return;
+  importedRecipeDraft = true;
+  editingRecipeName = '';
+  editingRecipeRevision = catalog.revision;
+  byId('edit-recipe').value = '';
+  const pdfName = recipe.name.replaceAll('\u0000','');
+  byId('product').value = matchingPdfName(pdfName,Object.keys(recipes)) || pdfName;
+  byId('base').value = recipe.base ?? '';
+  byId('ingredients').replaceChildren();
+  const lines = Object.values(recipes).flatMap(recipe => recipe.lines);
+  const addedNames = bakeryIngredientsForStock().map(item => item.name);
+  for (const line of recipe.lines) {
+    const known = matchingPdfName(line.name,[
+      ...lines.filter(item => !line.source || item.source === line.source).map(item => item.name),
+      ...(line.source === 'bakery' ? addedNames : [])
+    ]);
+    ingredientRow({...line,name:known || line.name});
+  }
+}
+
+function matchingPdfName(value, names) {
+  const key = name => name.normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+  const target = key(value);
+  if (target.length < 2) return names.find(name => name === value);
+  const matches = [...new Set(names.filter(name => key(name) === target))];
+  return matches.length === 1 ? matches[0] : matches.find(name => stockNameKey(name) === stockNameKey(value));
+}
+
+byId('recipe-pdf-product').onchange = event => applyRecipeImport(Number(event.target.value));
+function notify(message) {
+  byId('notice').textContent = message;
+}
+const staffDirectoryKey = 'monis-snacks-staff-directory';
+const legacyDefaultNames = new Set(['සමන්', 'අනිල්', 'කුමාර්', 'නුවන්', 'නිමල්', 'ගයාන්']);
+const savedDirectory = localStorage.getItem(staffDirectoryKey);
+let staffNames = new Set(savedDirectory === null
+  ? JSON.parse(localStorage.getItem('monis-snacks-staff') || '[]').filter(name => !legacyDefaultNames.has(name))
+  : JSON.parse(savedDirectory));
+const assigned = new Set();
+let editingStaff = null;
+
+function saveStaffDirectory(nextNames) {
+  try {
+    localStorage.setItem(staffDirectoryKey, JSON.stringify([...nextNames]));
+  } catch {
+    notify('Staff list එක මේ phone එකේ save කරන්න බැරි වුණා.');
+    return false;
+  }
+  staffNames = nextNames;
+  return true;
+}
+function refreshStaff() {
+  byId('staff-options').replaceChildren(...Array.from(staffNames, name => {
+    const button = element('button', name);
+    Object.assign(button, {type:'button', className:'secondary'});
+    button.setAttribute('aria-pressed', String(assigned.has(name)));
+    button.onclick = () => {
+      if (assigned.has(name)) assigned.delete(name);
+      else assigned.add(name);
+      refreshStaff();
+    };
+    return button;
+  }));
+  byId('assigned').replaceChildren(...Array.from(assigned, name => element('li', name)));
+  byId('assigned').hidden = !assigned.size;
+  byId('staff-empty').hidden = !!staffNames.size;
+  byId('staff-directory-empty').hidden = !!staffNames.size;
+  const rows = Array.from(staffNames, name => {
+    const row = element('li');
+    row.className = 'staff-entry';
+    const edit = element('button', 'Edit');
+    Object.assign(edit, {type:'button', className:'secondary', ariaLabel:'Edit ' + name});
+    edit.onclick = () => editStaffName(name);
+    const remove = element('button', 'Delete');
+    Object.assign(remove, {type:'button', className:'secondary', ariaLabel:'Delete ' + name});
+    remove.onclick = () => {
+      const nextNames = new Set(staffNames);
+      nextNames.delete(name);
+      if (!saveStaffDirectory(nextNames)) return;
+      assigned.delete(name);
+      if (editingStaff === name) editStaffName(null);
+      refreshStaff();
+      notify(name + ' staff ලැයිස්තුවෙන් ඉවත් කළා.');
+    };
+    row.append(element('span', name), edit, remove);
+    return row;
+  });
+  byId('staff-directory-list').replaceChildren(...rows);
+}
+function editStaffName(name) {
+  editingStaff = name;
+  const input = byId('staff-directory-name');
+  input.value = name ?? '';
+  byId('staff-directory-submit').textContent = name === null ? 'Add staff' : 'Save name';
+  byId('staff-directory-cancel').hidden = name === null;
+  if (name !== null) input.focus();
+}
+
+byId('staff-directory-form').onsubmit = event => {
+  event.preventDefault();
+  const name = byId('staff-directory-name').value.trim();
+  if (!name) {
+    notify('සේවක නම ඇතුළත් කරන්න.');
+    return;
+  }
+  if (staffNames.has(name) && editingStaff !== name) {
+    notify('මේ නම staff ලැයිස්තුවේ දැනටමත් තියෙනවා.');
+    return;
+  }
+  const previous = editingStaff;
+  const nextNames = new Set(previous === null ? [...staffNames, name] :
+    Array.from(staffNames, existing => existing === previous ? name : existing));
+  if (!saveStaffDirectory(nextNames)) return;
+  if (assigned.delete(previous)) assigned.add(name);
+  editStaffName(null);
+  refreshStaff();
+  notify(name + ' staff ලැයිස්තුවට save කළා.');
+};
+byId('staff-directory-cancel').onclick = () => editStaffName(null);
+function addStaff() {
+  const name = byId('staff').value.trim();
+  if (!name) return true;
+  if (!staffNames.has(name) && !saveStaffDirectory(new Set([...staffNames, name]))) return false;
+  assigned.add(name);
+  byId('staff').value = '';
+  refreshStaff();
+  return true;
+}
+byId('add-staff').onclick = addStaff;
+byId('staff').addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    addStaff();
+  }
+});
+refreshStaff();
+
+const overrides = new WeakMap();
+const batchDrafts = new WeakMap();
+function addRow() {
+  const row = element('div');
+  row.className = 'row';
+  batchDrafts.set(row, {expiryDate:'', batchNumber:'', lotNumbers:new Map()});
+  const menu = element('select');
+  menu.required = true;
+  const quantity = element('input');
+  Object.assign(quantity, {type:'number', min:'1', step:'1', required:true, placeholder:'50'});
+  const remove = element('button', '×');
+  Object.assign(remove, {type:'button', className:'secondary', ariaLabel:'Remove product'});
+  remove.onclick = () => {
+    if (byId('items').children.length > 1) row.remove();
+    preview();
+  };
+  menu.onchange = () => {
+    overrides.delete(row);
+    batchDrafts.get(row).lotNumbers.clear();
+    preview();
+  };
+  quantity.oninput = preview;
+  row.append(field('Product', menu), field('Qty', quantity), remove);
+  byId('items').append(row);
+  refreshProducts();
+}
+function validIngredientAmount(line) {
+  if (line.amount === null) return line.unit === saltToTaste;
+  return Number.isFinite(line.amount) && line.amount > 0;
+}
+
+function formatIngredientAmount(line) {
+  return line.amount === null ? line.unit : number.format(line.amount) + ' ' + line.unit;
+}
+
+function requestLines(row, preset, quantity) {
+  return preset.lines.map((line, index) => ({
+    ...line,
+    amount: line.amount === null ? null : line.amount * (quantity / preset.base),
+    source: overrides.get(row)?.get(index) ?? line.source ?? '',
+    lotNumber: (batchDrafts.get(row).lotNumbers.get(index) || '').trim()
+  }));
+}
+function preview() {
+  const live = byId('live');
+  live.replaceChildren();
+  for (const row of byId('items').children) {
+    const name = row.querySelector('select').value;
+    const quantity = Number(row.querySelector('input').value);
+    if (!Object.hasOwn(recipes, name) || quantity < 1 || !Number.isSafeInteger(quantity)) continue;
+    const block = element('details');
+    block.className = 'quantity-preview';
+    block.open = true;
+    block.append(element('summary', name + ' × ' + quantity + ' · Ingredients'));
+    const draft = batchDrafts.get(row);
+    const manualBatch = element('input');
+    Object.assign(manualBatch, {type:'text', value:draft.batchNumber, maxLength:20, required:true,
+      placeholder:'ER-2512-01', autocapitalize:'characters', spellcheck:false, autocomplete:'off'});
+    manualBatch.className = 'manual-batch';
+    manualBatch.oninput = () => {
+      const start = manualBatch.selectionStart;
+      manualBatch.value = manualBatch.value.toUpperCase();
+      try { manualBatch.setSelectionRange(start, start); } catch {}
+      draft.batchNumber = manualBatch.value;
+    };
+    block.append(field('බැච් අංකය / Batch number', manualBatch));
+    const expiryDate = element('input');
+    Object.assign(expiryDate, {type:'date', value:draft.expiryDate});
+    expiryDate.oninput = () => { draft.expiryDate = expiryDate.value; };
+    block.append(field('කල් ඉකුත් වීමේ දිනය / Expiry date', expiryDate));
+    for (const [index, line] of requestLines(row, recipes[name], quantity).entries()) {
+      const select = sourceMenu(line.source);
+      select.onchange = () => {
+        if (!overrides.has(row)) overrides.set(row, new Map());
+        overrides.get(row).set(index, select.value);
+        select.className = select.value;
+      };
+      const ingredient = element('div');
+      ingredient.className = 'request-ingredient';
+      const lotNumber = element('input');
+      Object.assign(lotNumber, {type:'text', value:draft.lotNumbers.get(index) || '', maxLength:64, autocomplete:'off'});
+      lotNumber.oninput = () => { draft.lotNumbers.set(index, lotNumber.value); };
+      ingredient.append(
+        element('p', line.name + ' · ' + formatIngredientAmount(line)),
+        field('ලබාගන්න තැන / Source', select),
+        field('කාණ්ඩ අංකය / Lot no.', lotNumber)
+      );
+      block.append(ingredient);
+    }
+    live.append(block);
+  }
+}
+byId('add').onclick = addRow;
+addRow();
+
+function openView(id, remember = true) {
+  if (!session) id = 'sign-in-panel';
+  if (['dashboard', 'user-accounts'].includes(id) && syncRole !== 'admin') return;
+  if (!session) previousViews.length = 0;
+  if (remember && session && activeView && activeView !== id && activeView !== 'sign-in-panel') {
+    previousViews.push(activeView);
+    if (previousViews.length > 20) previousViews.shift();
+  }
+  activeView = id;
+  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.setAttribute('aria-current', button.dataset.view === id ? 'page' : 'false');
+  }
+  renderRequests();
+  if (id === 'dashboard') {
+    renderDashboard();
+    syncRequests();
+  }
+  if (id === 'user-accounts') refreshStaffLogins();
+  if (id === 'bakery-labels') refreshBakeryLabelControls();
+  if (id === 'presets') refreshIngredientChoices();
+  if (id === 'bakery-stock') renderBakeryStock();
+}
+for (const button of document.querySelectorAll('[data-view]')) button.onclick = () => openView(button.dataset.view);
+byId('back-view').onclick = () => {
+  if (activeView === 'work' && pendingId) pendingId = '';
+  else if (activeView === 'saved' && historyId) historyId = '';
+  else {
+    let previous;
+    do { previous = previousViews.pop(); }
+    while (syncRole !== 'admin' && ['dashboard', 'user-accounts'].includes(previous));
+    openView(previous || 'work', false);
+    return;
+  }
+  renderRequests();
+};
+function makeId(date) {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return date.replaceAll('-', '') + '-' + token;
+}
+const manualBatchPattern = /^[A-Z0-9](?:[A-Z0-9\/-]{0,18}[A-Z0-9])?$/;
+function normalBatchNumber(value) {
+  return String(value || '').trim().toUpperCase();
+}
+function usedBatchNumbers() {
+  let stored = [];
+  try { stored = savedRequests(); } catch {}
+  return new Set([...stored, ...requests].flatMap(saved => (saved.products || [])
+    .map(product => normalBatchNumber(product.batchNumber)).filter(Boolean)));
+}
+async function batchNumbersTakenOnline(numbers) {
+  if (!syncConfig || !session || !navigator.onLine || !numbers.length) return [];
+  if (!session.expires_at || session.expires_at <= Date.now() / 1000 + 30) return [];
+  try {
+    const result = await syncFetch('/rest/v1/rpc/snacks_batch_numbers_taken', {batch_numbers:numbers}, session.access_token);
+    return Array.isArray(result) ? result.map(normalBatchNumber) : [];
+  } catch {
+    return [];
+  }
+}
+let savingRequest = false;
+function makeBatchNumber(used) {
+  let number;
+  do {
+    const bytes = crypto.getRandomValues(new Uint8Array(5));
+    const value = bytes.reduce((total, byte) => total * 256 + byte, 0);
+    number = String(1_000_000_000 + value % 9_000_000_000);
+  } while (used.has(number));
+  used.add(number);
+  return number;
+}
+byId('request').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (savingRequest) return;
+  if (!addStaff()) return;
+  const staff = [...assigned];
+  const date = byId('date').value;
+  if (!staff.length) {
+    notify('සේවක නම ඇතුළත් කරන්න.');
+    return;
+  }
+  const id = makeId(date);
+  const products = [];
+  for (const row of byId('items').children) {
+    const name = row.querySelector('select').value;
+    const quantity = Number(row.querySelector('input').value);
+    if (!Object.hasOwn(recipes, name)) {
+      notify(name + ' recipe එක මුලින් save කරන්න.');
+      openView('presets');
+      byId('product').value = name;
+      editPreset();
+      return;
+    }
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      notify('හදන ගණන පරීක්ෂා කරන්න.');
+      return;
+    }
+    const preset = recipes[name];
+    const lines = requestLines(row, preset, quantity);
+    const missingUnit = lines.find(line => !line.unit);
+    if (missingUnit) {
+      notify(missingUnit.name + ' සඳහා ඒකකය Recipes එකෙන් තහවුරු කරලා save කරන්න.');
+      openView('presets');
+      byId('product').value = name;
+      editPreset();
+      return;
+    }
+    if (lines.some(line => !line.source)) {
+      notify(name + ' අමුද්‍රව්‍ය ලබාගන්න තැන Recipe එකෙන් හෝ Ingredients preview එකෙන් තෝරන්න.');
+      return;
+    }
+    if (lines.some(line => !validIngredientAmount(line))) {
+      notify('Recipe ප්‍රමාණ පරීක්ෂා කරන්න.');
+      return;
+    }
+    const batchNumber = normalBatchNumber(batchDrafts.get(row).batchNumber);
+    if (!batchNumber) {
+      notify(name + ' සඳහා බැච් අංකය ඇතුළත් කරන්න. / Enter the batch number.');
+      return;
+    }
+    if (!manualBatchPattern.test(batchNumber)) {
+      notify(name + ' බැච් අංකය වැරදියි. අකුරු, ඉලක්කම්, - හෝ / පමණක් (අකුරු 20 දක්වා). / Use letters, numbers, - or / only.');
+      return;
+    }
+    if (products.some(product => product.batchNumber === batchNumber)) {
+      notify(batchNumber + ' බැච් අංකය මේ request එකේ දෙපාරක් දාලා. / Batch number used twice in this request.');
+      return;
+    }
+    const expiryDate = batchDrafts.get(row).expiryDate;
+    if (expiryDate && expiryDate < date) {
+      notify(name + ' කල් ඉකුත් වීමේ දිනය නිෂ්පාදන දිනයට සමාන හෝ පසු දිනයක් විය යුතුයි.');
+      return;
+    }
+    products.push({
+      name,
+      quantity,
+      expiryDate,
+      batchNumber,
+      batch: id + '-' + String(products.length + 1).padStart(2, '0'),
+      lines
+    });
+  }
+  const used = usedBatchNumbers();
+  const localRepeat = products.find(product => used.has(product.batchNumber));
+  if (localRepeat) {
+    notify(localRepeat.batchNumber + ' බැච් අංකය කලින් පාවිච්චි කරලා. වෙන අංකයක් දාන්න. / Batch number already used.');
+    return;
+  }
+  savingRequest = true;
+  const submitButton = event.submitter || byId('request').querySelector('[type=submit]');
+  if (submitButton) submitButton.disabled = true;
+  let takenOnline;
+  try {
+    takenOnline = await batchNumbersTakenOnline(products.map(product => product.batchNumber));
+  } finally {
+    savingRequest = false;
+    if (submitButton) submitButton.disabled = false;
+  }
+  if (takenOnline.length) {
+    notify(takenOnline.join(', ') + ' බැච් අංකය කලින් පාවිච්චි කරලා. වෙන අංකයක් දාන්න. / Batch number already used.');
+    return;
+  }
+  const request = {staff, date, id, products, enteredBy:loginUsername(), createdAt:new Date().toISOString()};
+  let next;
+  try {
+    const existing = savedRequests();
+    next = [request, ...existing];
+    localStorage.setItem(requestsKey, JSON.stringify(next));
+  } catch {
+    notify('Request එක save කරන්න බැරි වුණා.');
+    return;
+  }
+  requests.length = 0;
+  for (const saved of next) requests.push(saved);
+  assigned.clear();
+  refreshStaff();
+  byId('items').replaceChildren();
+  addRow();
+  preview();
+  showConnection();
+  pendingId = request.id;
+  renderRequests();
+  notify('Request saved. Stores copy එකට A4 print option එක තෝරන්න.');
+  syncRequests();
+});
+
+// ISO/IEC 15417 symbol patterns. Each digit is a bar or space width in modules.
+const code128Patterns = [
+  "212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312",
+  "132212", "221213", "221312", "231212", "112232", "122132", "122231", "113222",
+  "123122", "123221", "223211", "221132", "221231", "213212", "223112", "312131",
+  "311222", "321122", "321221", "312212", "322112", "322211", "212123", "212321",
+  "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313",
+  "231113", "231311", "112133", "112331", "132131", "113123", "113321", "133121",
+  "313121", "211331", "231131", "213113", "213311", "213131", "311123", "311321",
+  "331121", "312113", "312311", "332111", "314111", "221411", "431111", "111224",
+  "111422", "121124", "121421", "141122", "141221", "112214", "112412", "122114",
+  "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111",
+  "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112",
+  "421211", "212141", "214121", "412121", "111143", "111341", "131141", "114113",
+  "114311", "411113", "411311", "113141", "114131", "311141", "411131", "211412",
+  "211214", "211232", "2331112"
+];
+function barcode(id) {
+  const figure = element('figure');
+  const caption = element('figcaption', id);
+  if (!/^[ -~]+$/.test(id)) {
+    figure.append(caption);
+    return figure;
+  }
+
+  // Encode the eight-digit production date or the Upper Bakery digits in pairs.
+  const bakeryDigits = id.match(/^UB-((?:\d{2})+)$/)?.[1];
+  const pairs = /^(?:\d{2})+$/.test(id) ? id : id.match(/^\d{8}(?=-)/)?.[0];
+  const symbols = pairs ? [105, ...pairs.match(/../g).map(Number)] : [104];
+  const text = bakeryDigits ? 'UB-' : id.slice(pairs?.length || 0);
+  if (pairs && text) symbols.push(100);
+  for (const character of text) {
+    symbols.push(character.charCodeAt(0) - 32);
+  }
+  if (bakeryDigits) symbols.push(99, ...bakeryDigits.match(/../g).map(Number));
+  const checksum = symbols.reduce((sum, value, index) => sum + value * (index || 1), 0);
+  symbols.push(checksum % 103, 106);
+
+  const patterns = symbols.map(symbol => code128Patterns[symbol]);
+  const modules = patterns.join('').split('').reduce((sum, width) => sum + Number(width), 0);
+  const pixelsPerModule = 4;
+  const quietZone = 10;
+  const canvas = element('canvas');
+  canvas.setAttribute('aria-label', 'Barcode ' + id);
+  canvas.width = (modules + 2 * quietZone) * pixelsPerModule;
+  canvas.height = 120;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = 'white';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = 'black';
+  let x = quietZone * pixelsPerModule;
+  for (const pattern of patterns) {
+    for (const [index, width] of Array.from(pattern).entries()) {
+      const pixels = Number(width) * pixelsPerModule;
+      if (index % 2 === 0) pen.fillRect(x, 0, pixels, canvas.height);
+      x += pixels;
+    }
+  }
+  figure.append(canvas, caption);
+  return figure;
+}
+
+function batchField(label, value) {
+  const field = element('div');
+  const title = element('span', label);
+  title.className = 'batch-label';
+  const content = element('strong', value || '');
+  if (!value) content.className = 'write-line';
+  field.append(title, content);
+  return field;
+}
+
+function batchGroup(source, title, lines) {
+  const group = element('div');
+  group.className = 'ingredient-group ' + source;
+  const table = element('table');
+  const headings = table.createTHead().insertRow();
+  for (const label of ['අමුද්‍රව්‍ය / Ingredient', 'අවශ්‍ය / Required', 'කාණ්ඩ අංකය / Lot no.']) {
+    const heading = element('th', label);
+    heading.scope = 'col';
+    headings.append(heading);
+  }
+  const body = table.createTBody();
+  for (const line of lines) {
+    const lot = element('td', line.lotNumber || '');
+    if (!line.lotNumber) {
+      const writeLine = element('span');
+      writeLine.className = 'lot-line write-line';
+      lot.append(writeLine);
+    }
+    body.insertRow().append(
+      element('td', line.name),
+      element('td', formatIngredientAmount(line)),
+      lot
+    );
+  }
+  group.append(element('h4', title), table);
+  return group;
+}
+
+function batchSignatures() {
+  const signatures = element('footer');
+  signatures.className = 'signatures';
+  signatures.append(element('h4', 'අත්සන් / Signatures'));
+  const grid = element('div');
+  grid.className = 'signature-grid';
+  for (const title of [
+    'ප්‍රධාන ගබඩාවෙන් නිකුත් කළේ / Stores issued by',
+    'උඩ බේකරියෙන් නිකුත් කළේ / Bakery issued by',
+    'ලබාගත් සේවකයා / Received by',
+    'පරීක්ෂා කළ අධීක්ෂක / Checked by supervisor'
+  ]) {
+    const box = element('div');
+    box.className = 'signature';
+    const line = element('div');
+    line.className = 'write-line';
+    const hint = element('small', 'නම හා අත්සන / Name and signature');
+    hint.className = 'batch-label';
+    box.append(element('strong', title), line, hint);
+    grid.append(box);
+  }
+  signatures.append(grid);
+  const printed = element('p', printedStampText());
+  printed.className = 'batch-printed';
+  signatures.append(printed);
+  return signatures;
+}
+const printedStampFormat = new Intl.DateTimeFormat('en-GB', {
+  day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Colombo'
+});
+function printedStampText(date = new Date()) {
+  const parts = Object.fromEntries(printedStampFormat.formatToParts(date).map(part => [part.type, part.value]));
+  return 'මුද්‍රණය කළ දිනය හා වේලාව / Printed: ' + parts.day + '/' + parts.month + '/' + parts.year +
+    ' ' + parts.hour + ':' + parts.minute + ' ' + String(parts.dayPeriod || '').toUpperCase();
+}
+function updatePrintedStamps() {
+  const text = printedStampText();
+  for (const stamp of document.querySelectorAll('.batch-printed')) stamp.textContent = text;
+}
+
+function formatBatchDate(date) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').reverse().join('/') : date;
+}
+
+function batchColumn(request, product, index) {
+  const block = element('div');
+  block.className = 'batch';
+  const card = element('div');
+  card.className = 'batch-card';
+  const recipe = element('span', 'තෝරාගත් රෙසිපිය / Selected recipe');
+  recipe.className = 'batch-label';
+  const code = element('div');
+  code.className = 'batch-code';
+  const codeLabel = element('span', 'බාර්කෝඩ් කේතය / Barcode code');
+  codeLabel.className = 'batch-label';
+  const barcodeId = product.batch || request.id + '-' + String(index + 1).padStart(2, '0');
+  const simpleCode = /^\d{10}$/.test(product.batchNumber || '') || manualBatchPattern.test(product.batchNumber || '')
+    ? product.batchNumber : barcodeId;
+  code.append(codeLabel, barcode(simpleCode));
+  if (simpleCode !== barcodeId) {
+    const reference = element('span', barcodeId);
+    reference.className = 'batch-label';
+    code.append(reference);
+  }
+  const batchNumber = batchField('බැච් අංකය / Batch number', product.batchNumber || barcodeId);
+  batchNumber.className = 'batch-number';
+  card.append(recipe, element('h3', product.name),
+    element('p', 'හදන ගණන / Batch quantity  ' + number.format(product.quantity) + ' pcs'),
+    batchNumber, code);
+
+  const staff = [].concat(request.staff || []);
+  const date = formatBatchDate(request.date);
+  const meta = element('div');
+  meta.className = 'batch-meta';
+  meta.append(
+    batchField('නිෂ්පාදන දිනය / Production date', date),
+    batchField('කල් ඉකුත් වීමේ දිනය / Expiry date', formatBatchDate(product.expiryDate)),
+    batchField('වැඩ කරන අය / Assigned staff', staff.join(' · ')),
+    batchField('ඇතුළත් කළේ / Entered by', request.enteredBy)
+  );
+  block.append(card, meta);
+  for (const [source, title] of [
+    ['store', 'ප්‍රධාන ගබඩාවෙන් / Main Stores'],
+    ['bakery', 'උඩ බේකරියෙන් / Upper Bakery'],
+    ['', 'ලබාගන්න තැන තහවුරු කරන්න / Source pending']
+  ]) {
+    const lines = product.lines.filter(line => {
+      const group = ['store', 'bakery'].includes(line.source) ? line.source : '';
+      return group === source;
+    });
+    if (lines.length) block.append(batchGroup(source, title, lines));
+  }
+  block.append(batchSignatures());
+  return block;
+}
+const expiryKey = 'monis-snacks-print-expiry';
+const printExpiryDates = new Map(Object.entries(JSON.parse(localStorage.getItem(expiryKey) || '{}')));
+let currentPrintRequest;
+const additionalPrintIds = new Set();
+let batchPrintRequests = [];
+const bakeryLabelsKey = 'monis-snacks-bakery-labels';
+let bakeryLabels = readBakeryLabels();
+let currentBakeryLabel = null;
+
+function readBakeryLabels() {
+  return JSON.parse(localStorage.getItem(bakeryLabelsKey) || '[]');
+}
+
+function nextBakeryBatchNumber(labels) {
+  const day = businessDayFormat.format(new Date()).slice(2).replaceAll('-', '');
+  const used = new Set(labels.map(label => label.batch));
+  let batch;
+  do {
+    const suffix = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      value => value % 10).join('');
+    batch = 'UB-' + day + suffix;
+  } while (used.has(batch));
+  return batch;
+}
+
+function expiryIsValid(expiry, production) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry || '') || expiry < production) return false;
+  const parsed = new Date(expiry + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === expiry;
+}
+
+function printExpiryKey(request, index) {
+  return request.id + ':' + index;
+}
+
+function expiryForPrint(request, product, index) {
+  if (expiryIsValid(product.expiryDate, request.date)) return product.expiryDate;
+  const date = printExpiryDates.get(printExpiryKey(request, index));
+  return expiryIsValid(date, request.date) ? date : '';
+}
+
+function canPrint(request) {
+  return !!request?.products.length && request.products.every((product, index) => expiryForPrint(request, product, index));
+}
+
+byId('print-expiry-form').onsubmit = event => {
+  event.preventDefault();
+  if (!batchPrintRequests.length) return;
+  const next = new Map(printExpiryDates);
+  for (const input of byId('print-expiry-dates').querySelectorAll('input')) {
+    if (!expiryIsValid(input.value, input.dataset.production)) {
+      notify('සෑම batch එකකටම වලංගු expiry date එකක් දාන්න.');
+      return;
+    }
+    next.set(input.name, input.value);
+  }
+  try {
+    localStorage.setItem(expiryKey, JSON.stringify(Object.fromEntries(next)));
+  } catch {
+    notify('Expiry dates save කරන්න බැරි වුණා.');
+    return;
+  }
+  for (const [key, date] of next) printExpiryDates.set(key, date);
+  notify('');
+  show(currentPrintRequest);
+};
+
+function batchPaperHeading(side) {
+  const brand = element('header');
+  brand.className = 'sheet-brand';
+  brand.append(element('h2', 'New Monis Snacks'), element('p', 'Bakery Snacks · Maggona'));
+  const title = element('div');
+  title.className = 'sheet-title';
+  const heading = element('div');
+  heading.append(element('h2', 'නිෂ්පාදන බැච් පත්‍රය'),
+    element('p', 'Production Batch Sheet & Ingredients Request'));
+  title.append(heading);
+  side.append(brand, title);
+}
+
+function fitBatchSlots() {
+  for (const slot of byId('sheet').querySelectorAll('.batch-slot')) {
+    const batch = slot.firstElementChild;
+    if (!batch) continue;
+    batch.style.zoom = '';
+    const scale = Math.min(1, (slot.clientHeight - 2) / Math.max(1, batch.offsetHeight));
+    if (scale < 1) batch.style.zoom = String(scale);
+  }
+}
+
+function renderBatchQueue(request) {
+  const available = requests.filter(item => item.id !== request.id);
+  const picker = byId('print-request-options');
+  if (available.length) {
+    picker.replaceChildren(...available.map(item => {
+      const box = element('input');
+      Object.assign(box, {type:'checkbox', id:'print-choice-' + item.id, value:item.id,
+        checked:additionalPrintIds.has(item.id)});
+      const status = printedRequests.has(item.id) ? 'Printed' : 'Pending';
+      const names = item.products.map(product => product.name).join(', ');
+      const label = element('label');
+      label.className = 'print-request-choice';
+      label.append(box, element('span', item.date + ' · ' + names + ' · ' + status));
+      return label;
+    }));
+  } else {
+    picker.replaceChildren(element('p', 'වෙනත් saved requests නැහැ / No other saved requests'));
+  }
+  byId('select-pending-for-print').disabled = !available.some(item => !printedRequests.has(item.id) && !additionalPrintIds.has(item.id));
+  byId('clear-extra-print-requests').disabled = !additionalPrintIds.size;
+  const count = batchPrintRequests.reduce((sum, item) => sum + item.products.length, 0);
+  byId('print-request-total').textContent = batchPrintRequests.length + ' requests · ' + count + ' batches';
+}
+
+function show(request) {
+  if (currentPrintRequest?.id !== request?.id) additionalPrintIds.clear();
+  currentPrintRequest = request;
+  batchPrintRequests = request ? [request, ...[...additionalPrintIds]
+    .map(id => requests.find(item => item.id === id)).filter(Boolean)] : [];
+  const sheet = byId('sheet');
+  sheet.replaceChildren();
+  sheet.hidden = !request;
+  byId('print-batches').hidden = !request;
+  byId('print-actions').hidden = !request;
+  const printable = !!request && batchPrintRequests.every(canPrint);
+  byId('print').disabled = !printable;
+  byId('print-complete').hidden = activeView !== 'work' || !printable;
+  byId('print-expiry').hidden = !request || printable;
+  byId('back-view').hidden = !session || (!previousViews.length && !request && activeView === 'work');
+  const dates = byId('print-expiry-dates');
+  dates.replaceChildren();
+  if (!request) return;
+
+  renderBatchQueue(request);
+  const entries = batchPrintRequests.flatMap(item => item.products.map((product, index) => {
+    const expiryDate = expiryForPrint(item, product, index);
+    if (!expiryDate) {
+      const input = element('input');
+      Object.assign(input, {type:'date', required:true, min:item.date, name:printExpiryKey(item, index)});
+      input.dataset.production = item.date;
+      dates.append(field((product.batchNumber ? product.batchNumber + ' · ' : '') + product.name, input));
+    }
+    return {request:item,product:{...product, expiryDate},index};
+  }));
+  const perSide = Number(byId('print-layout').value) === 4 ? 4 : 2;
+  for (let index = 0; index < entries.length; index += perSide) {
+    const side = element('div');
+    side.className = 'print-side batch-paper' + (perSide === 4 ? ' compact-paper' : '');
+    batchPaperHeading(side);
+    const columns = element('div');
+    columns.className = 'batch-columns';
+    for (const entry of entries.slice(index, index + perSide)) {
+      const slot = element('div');
+      slot.className = 'batch-slot';
+      slot.append(batchColumn(entry.request, entry.product, entry.index));
+      columns.append(slot);
+    }
+    side.append(columns);
+    sheet.append(side);
+  }
+  fitBatchSlots();
+}
+byId('print-layout').onchange = () => show(currentPrintRequest);
+byId('print-request-options').onchange = event => {
+  const input = event.target;
+  if (input.type !== 'checkbox' || !currentPrintRequest) return;
+  if (input.checked) additionalPrintIds.add(input.value);
+  else additionalPrintIds.delete(input.value);
+  const scroll = byId('print-request-options').scrollTop;
+  show(currentPrintRequest);
+  byId('print-request-options').scrollTop = scroll;
+  byId(input.id)?.focus({preventScroll:true});
+};
+byId('select-pending-for-print').onclick = () => {
+  for (const request of requests) {
+    if (request.id !== currentPrintRequest?.id && !printedRequests.has(request.id)) additionalPrintIds.add(request.id);
+  }
+  show(currentPrintRequest);
+};
+byId('clear-extra-print-requests').onclick = () => {
+  additionalPrintIds.clear();
+  show(currentPrintRequest);
+};
+window.addEventListener('beforeprint', () => { updatePrintedStamps(); fitBatchSlots(); });
+
+function refreshBakeryLabelControls() {
+  const select = byId('bakery-label-select');
+  select.replaceChildren(new Option('New Batch', ''),
+    ...bakeryLabels.map(item => new Option(item.name + ' · ' + item.batch, item.id)));
+  select.value = currentBakeryLabel?.id || '';
+  renderMultiLabelList();
+  byId('bakery-label-ingredients').replaceChildren(...[...new Set(bakeryIngredientsForStock().map(item => bakeryLabelName(item.name)))].map(name => new Option(name)));
+}
+
+const labelsPerA4 = 12;
+const multiLabelChoices = new Map();
+let multiLabelMode = false;
+function bakeryLabelReady(label) {
+  return !!label && expiryIsValid(label.manufacture, label.manufacture)
+    && expiryIsValid(label.expiry, label.manufacture) && /^[ -~]{1,25}$/.test(label.batch);
+}
+function bakerySticker(label) {
+  const sticker = element('div');
+  sticker.className = 'spice-label';
+  const brand = element('p', 'NEW MONIS SNACKS / UPPER BAKERY');
+  brand.className = 'spice-brand';
+  const name = element('h3');
+  const parts = label.name.split(' / ');
+  if (parts.length === 2 && /[\u0D80-\u0DFF]/.test(parts[0])) {
+    const si = element('span', parts[0]);
+    si.className = 'spice-si';
+    const en = element('span', parts[1]);
+    en.className = 'spice-en';
+    name.append(si, en);
+    name.className = 'spice-two-line' + (parts[0].length > 16 || parts[1].length > 24 ? ' spice-long-name' : '');
+  } else {
+    name.textContent = label.name;
+    if (/[\u0D80-\u0DFF]/.test(label.name)) name.classList.add('spice-si');
+    if (label.name.length > 24) name.classList.add('spice-long-name');
+  }
+  const dates = element('p');
+  dates.className = 'spice-dates';
+  dates.append(element('span', 'MFG ' + formatBatchDate(label.manufacture)), element('span', 'EXP ' + formatBatchDate(label.expiry)));
+  const code = barcode(label.batch);
+  code.querySelector('figcaption').textContent = label.batch;
+  sticker.append(brand, name, dates, code);
+  return sticker;
+}
+function drawLabelSheets(stickers) {
+  const sheet = byId('sheet');
+  sheet.replaceChildren();
+  sheet.hidden = !stickers.length;
+  for (let start = 0; start < stickers.length; start += labelsPerA4) {
+    const side = element('div');
+    side.className = 'print-side label-sheet';
+    for (const label of stickers.slice(start, start + labelsPerA4)) side.append(bakerySticker(label));
+    sheet.append(side);
+  }
+}
+function multiLabelStickers() {
+  const stickers = [];
+  for (const label of bakeryLabels) {
+    const copies = multiLabelChoices.get(label.id);
+    if (!copies || !bakeryLabelReady(label)) continue;
+    for (let copy = 0; copy < copies; copy++) stickers.push(label);
+  }
+  return stickers;
+}
+function renderMultiLabelList() {
+  const list = byId('multi-label-list');
+  for (const id of [...multiLabelChoices.keys()]) if (!bakeryLabels.some(label => label.id === id)) multiLabelChoices.delete(id);
+  list.replaceChildren(...bakeryLabels.filter(bakeryLabelReady).map(label => {
+    const row = element('label');
+    row.className = 'multi-label-row';
+    const box = element('input');
+    Object.assign(box, {type:'checkbox', checked:multiLabelChoices.has(label.id)});
+    const copies = element('input');
+    Object.assign(copies, {type:'number', min:'1', max:'80', step:'1', value:String(multiLabelChoices.get(label.id) || 1), ariaLabel:'Labels for ' + label.name});
+    const info = element('span', label.name);
+    info.append(element('small', label.batch + ' · EXP ' + formatBatchDate(label.expiry)));
+    const update = () => {
+      const count = Number(copies.value);
+      if (box.checked && Number.isInteger(count) && count >= 1 && count <= 80) multiLabelChoices.set(label.id, count);
+      else multiLabelChoices.delete(label.id);
+      multiLabelMode = multiLabelChoices.size > 0;
+      renderBakeryLabels();
+    };
+    box.onchange = update;
+    copies.oninput = () => { if (Number(copies.value) >= 1) box.checked = true; update(); };
+    row.append(box, info, copies);
+    return row;
+  }));
+  if (!list.children.length) list.append(element('p', 'Saved batches නැහැ / No saved batches yet'));
+}
+function renderBakeryLabels() {
+  if (activeView !== 'bakery-labels') return;
+  const stickers = multiLabelStickers();
+  const pages = Math.ceil(stickers.length / labelsPerA4);
+  byId('multi-label-total').textContent = multiLabelChoices.size
+    ? multiLabelChoices.size + ' batches · ' + stickers.length + ' labels · ' + pages + ' A4 sheet' + (pages === 1 ? '' : 's') : '';
+  byId('print-multi-labels').disabled = !stickers.length;
+  if (multiLabelMode && stickers.length) {
+    byId('print-bakery-labels').disabled = true;
+    drawLabelSheets(stickers);
+    return;
+  }
+  const copies = Number(byId('bakery-label-copies').value);
+  const label = currentBakeryLabel;
+  const ready = bakeryLabelReady(label) && Number.isInteger(copies) && copies >= 1 && copies <= 80;
+  byId('print-bakery-labels').disabled = !ready;
+  drawLabelSheets(ready ? Array(copies).fill(label) : []);
+}
+
+function openBakeryLabel(selected, ingredient = '') {
+  currentBakeryLabel = selected || null;
+  multiLabelMode = false;
+  byId('bakery-label-select').value = selected?.id || '';
+  byId('bakery-label-name').value = selected?.name || ingredient;
+  byId('bakery-label-batch').value = selected?.batch || '';
+  byId('bakery-label-mfg').value = selected?.manufacture || '';
+  byId('bakery-label-expiry').value = selected?.expiry || '';
+  byId('bakery-label-expiry').min = selected?.manufacture || '';
+  for (const field of ['name', 'mfg', 'expiry']) byId('bakery-label-' + field).readOnly = !!selected;
+  byId('bakery-label-save').hidden = !!selected;
+  byId('print-bakery-labels').textContent = selected ? 'Print / Reprint A4 labels' : 'Print A4 labels';
+  byId('bakery-label-status').textContent = '';
+  renderBakeryLabels();
+}
+
+byId('bakery-label-select').onchange = event => {
+  const selected = bakeryLabels.find(item => item.id === event.target.value);
+  openBakeryLabel(selected, byId('bakery-label-name').value);
+};
+
+byId('bakery-label-new').onclick = () => {
+  openBakeryLabel(null, byId('bakery-label-name').value);
+  byId('bakery-label-name').focus();
+};
+
+byId('bakery-label-form').addEventListener('input', event => {
+  if (event.target.tagName !== 'INPUT') return;
+  if (event.target.id === 'bakery-label-mfg') {
+    byId('bakery-label-expiry').min = event.target.value;
+  }
+  if (event.target.id === 'bakery-label-copies') renderBakeryLabels();
+});
+
+byId('bakery-label-form').onsubmit = event => {
+  event.preventDefault();
+  if (currentBakeryLabel) return;
+  const status = byId('bakery-label-status');
+  const name = bakeryLabelName(byId('bakery-label-name').value.trim());
+  const manufacture = byId('bakery-label-mfg').value;
+  const expiry = byId('bakery-label-expiry').value;
+  const copies = Number(byId('bakery-label-copies').value);
+  if (!name) {
+    status.textContent = 'Ingredient එක තෝරන්න හෝ නම ඇතුළත් කරන්න.';
+    return;
+  }
+  if (!expiryIsValid(manufacture, manufacture) || !expiryIsValid(expiry, manufacture)) {
+    status.textContent = 'Manufacture date එක සහ ඒ දිනයට සමාන හෝ පසු expiry date එකක් දාන්න.';
+    return;
+  }
+  if (!Number.isSafeInteger(copies) || copies < 1 || copies > 80) return;
+  let label;
+  try {
+    const saved = readBakeryLabels();
+    label = {id:crypto.randomUUID(), name, batch:nextBakeryBatchNumber(saved), manufacture, expiry};
+    const next = [label, ...saved];
+    localStorage.setItem(bakeryLabelsKey, JSON.stringify(next));
+    bakeryLabels = next;
+  } catch {
+    status.textContent = 'Label එක save කරන්න බැරි වුණා.';
+    return;
+  }
+  currentBakeryLabel = label;
+  refreshBakeryLabelControls();
+  openBakeryLabel(label);
+  status.textContent = 'Batch ' + label.batch + ' saved · 2.5 × 1.4 inch';
+  byId('sheet').scrollIntoView({block:'nearest'});
+};
+
+byId('multi-label-all').onclick = () => {
+  for (const label of bakeryLabels.filter(bakeryLabelReady)) if (!multiLabelChoices.has(label.id)) multiLabelChoices.set(label.id, 1);
+  multiLabelMode = multiLabelChoices.size > 0;
+  renderMultiLabelList();
+  renderBakeryLabels();
+};
+byId('multi-label-none').onclick = () => {
+  multiLabelChoices.clear();
+  multiLabelMode = false;
+  renderMultiLabelList();
+  renderBakeryLabels();
+};
+byId('print-multi-labels').onclick = () => {
+  if (activeView !== 'bakery-labels' || !multiLabelStickers().length) return;
+  multiLabelMode = true;
+  renderBakeryLabels();
+  openPrintView();
+};
+byId('print-bakery-labels').onclick = () => {
+  multiLabelMode = false;
+  renderBakeryLabels();
+  if (activeView === 'bakery-labels' && !byId('print-bakery-labels').disabled) openPrintView();
+};
+
+const bakeryStockKey = 'monis-snacks-upper-bakery-stock';
+const stockNameKey = name => name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
+const stockKinds = {opening:'Opening balance',in:'Stock in',out:'Stock out'};
+const bakeryIngredientPresets = [
+  ['පේස්ට්‍රි මාගරින්', 'Pastry Margarine', 'පේස්ට්‍රි මගරින්'],
+  ['බී හයිව් මාගරින්', 'Beehive Margarine', 'Bee Hive Margarine', 'බීහයිව් මාගරින්'],
+  ['සුපර්ෆයින් මාගරින්', 'Superfine Margarine', 'Super Fine Margarine'],
+  ['හයිබා මාගරින්', 'Hyba Margarine', 'හයිබා මගරින්'],
+  ['ලුණු', 'Salt'],
+  ['යීස්ට්', 'Yeast', 'ඊස්ට්'],
+  ['කැල්සියම් ප්‍රොපියොනේට්', 'Calcium Propionate'],
+  ['කැරවේ ඇට', 'Caraway', 'Caraway Seeds', 'මාදුරු (Caraway)'],
+  ['සිදරං', 'Candy Peel', 'Candied Peel', 'සිදරන්'],
+  ['ඉඟුරු දෝසි', 'Ginger Dosi'],
+  ['ඇමෝනියම්', 'Ammonium'],
+  ['පලතුරු කෑලි', 'Fruit Pieces', 'පලතුරු කැබලි'],
+  ['තල ඇට', 'Sesame Seeds', 'Sesame Seed'],
+  ['බේකින් පවුඩර්', 'Baking Powder', 'බේකිං පවුඩර්'],
+  ['කිරිපිටි', 'Milk Powder', 'කිරි පිටි'],
+  ['සෝඩියම් ප්‍රොපියොනේට්', 'Sodium Propionate'],
+  ['රුලං (02)', 'Rulan (02)', 'රුලං(02)'],
+  ['කෑලි මිරිස්', 'Chilli Pieces', 'Chili Pieces', 'Chilli Flakes', 'Chili Flakes'],
+  ['චිලි පේස්ට්', 'Chilli Paste', 'Chili Paste', 'මිරිස් පේස්ට්'],
+  ['මිරිස් කුඩු', 'Chilli Powder', 'Chili Powder'],
+  ['ගම්මිරිස් කුඩු', 'Pepper Powder', 'ගම්මිරිස්', 'Black Pepper Powder'],
+  ['ලුණු කුඩු', 'Salt Powder'],
+  ['සූදුරු', 'Cumin', 'Cumin Seeds'],
+  ['මාදුරු', 'Maduru'],
+  ['කහ කුඩු', 'Turmeric Powder'],
+  ['වියළි මිදි', 'Raisins', 'වියළි මිදි / Raisins', 'Dried Grapes', 'Dry Raisins', 'වියලි මිදි'],
+  ['රටකජු', 'Peanuts', 'Peanut', 'රට කජු'],
+  ['චොක්ලට් පවුඩර්', 'Chocolate Powder', 'චොක්ලට් කුඩු'],
+  ['වැනිලා රසකාරක', 'Vanilla Flavouring', 'Vanilla Flavoring'],
+  ['බනානා රසකාරක', 'Banana Flavouring', 'Banana Flavoring', 'කෙසෙල් රසකාරක'],
+  ['අයිසින් සුගර්', 'Icing Sugar', 'අයිසිං සුගර්']
+];
+
+function bakeryPresetForName(name) {
+  const key = stockNameKey(name);
+  return bakeryIngredientPresets.find(names => names.some(alias => stockNameKey(alias) === key));
+}
+
+function bakeryLabelName(name) {
+  const preset = bakeryPresetForName(name);
+  return preset?.[1] === 'Raisins' ? preset[2] : name;
+}
+
+function readBakeryStock() {
+  return JSON.parse(localStorage.getItem(bakeryStockKey) || '{"ingredients":{},"entries":[]}');
+}
+
+function bakeryIngredientsForStock(stock = readBakeryStock()) {
+  // Keep existing stock keys so history and balances still resolve.
+  const ingredients = new Map(Object.entries(stock.ingredients));
+  const existingPresets = new Set([...ingredients.values()].map(item => bakeryPresetForName(item.name)));
+  function addSuggestion(name, unit) {
+    const key = stockNameKey(name);
+    const preset = bakeryPresetForName(name);
+    if (ingredients.has(key) || (preset && existingPresets.has(preset))) return;
+    ingredients.set(key, {name, unit});
+    if (preset) existingPresets.add(preset);
+  }
+
+  for (const recipe of Object.values(recipes)) {
+    for (const line of recipe.lines) {
+      if (line.source === 'bakery') addSuggestion(line.name, line.unit);
+    }
+  }
+  for (const label of bakeryLabels) addSuggestion(label.name, '');
+  for (const [name] of bakeryIngredientPresets) addSuggestion(name, '');
+  return [...ingredients].map(([key, item]) => ({...item,key}))
+    .sort((a,b) => a.name.localeCompare(b.name));
+}
+
+function refreshIngredientChoices() {
+  const names = new Map();
+  for (const item of bakeryIngredientsForStock()) {
+    names.set(bakeryPresetForName(item.name)?.[0] || item.key, item.name);
+  }
+  for (const recipe of Object.values(recipes)) {
+    for (const line of recipe.lines) {
+      const key = bakeryPresetForName(line.name)?.[0] || stockNameKey(line.name);
+      if (!names.has(key)) names.set(key, line.name);
+    }
+  }
+  byId('recipe-ingredient-options').replaceChildren(...[...names.values()].sort().map(name => new Option(name)));
+}
+
+function fillStockUnit(select, unit = '') {
+  select.replaceChildren(new Option('තෝරන්න / Select', ''),
+    ...ingredientUnits.map(choice => new Option(choice)));
+  select.value = ingredientUnits.includes(unit) ? unit : '';
+}
+
+function renderBakeryStock() {
+  const stock = readBakeryStock();
+  const ingredient = byId('bakery-stock-product');
+  const previous = ingredient.value;
+  ingredient.replaceChildren(new Option('තෝරන්න / Select', ''),
+    ...bakeryIngredientsForStock(stock).map(item => new Option(item.name, item.key)));
+  ingredient.value = [...ingredient.options].some(option => option.value === previous) ? previous : '';
+  renderBakeryStockEntry(stock);
+  const history = stock.entries.slice().reverse().map(entry => [
+    entry.date, stock.ingredients[entry.key]?.name || entry.key, stockKinds[entry.kind],
+    number.format(entry.amount / 1000) + ' ' + stock.ingredients[entry.key]?.unit,
+    number.format(entry.balance / 1000), entry.by, entry.note
+  ]);
+  byId('bakery-stock-entries').replaceChildren(stockTable(
+    ['Date','Ingredient','Entry','Qty','Balance','Entered by','Note'],history));
+  renderBakeryStockSheet();
+}
+
+function renderBakeryStockEntry(stock = readBakeryStock()) {
+  const key = byId('bakery-stock-product').value;
+  const item = bakeryIngredientsForStock(stock).find(ingredient => ingredient.key === key);
+  const fixed = Object.hasOwn(stock.ingredients,key) ? stock.ingredients[key] : null;
+  const unit = byId('bakery-stock-unit');
+  fillStockUnit(unit, fixed?.unit || item?.unit);
+  unit.disabled = !!fixed;
+  const kind = byId('bakery-stock-kind');
+  const opening = kind.querySelector('[value="opening"]');
+  opening.disabled = stock.entries.some(entry => entry.key === key);
+  if (opening.disabled && kind.value === 'opening') kind.value = 'in';
+  byId('save-bakery-stock').disabled = !item;
+}
+
+function stockTable(headings, rows) {
+  const table = element('table');
+  const header = element('tr');
+  header.append(...headings.map(heading => element('th', heading)));
+  const head = element('thead');
+  const body = element('tbody');
+  head.append(header);
+  for (const values of rows) {
+    const row = element('tr');
+    row.append(...values.map(value => element('td', value)));
+    body.append(row);
+  }
+  table.append(head, body);
+  return table;
+}
+
+function renderBakeryStockSheet() {
+  if (activeView !== 'bakery-stock') return;
+  const stock = readBakeryStock();
+  const latest = new Map();
+  const receipts = new Map();
+  for (const entry of stock.entries) {
+    latest.set(entry.key, entry);
+    if (entry.kind === 'in') receipts.set(entry.key, entry);
+  }
+  const rows = bakeryIngredientsForStock(stock).map(item => {
+    const last = latest.get(item.key);
+    const receipt = receipts.get(item.key);
+    return [item.name, item.unit || '—', last ? number.format(last.before / 1000) : '—',
+      receipt ? number.format(receipt.amount / 1000) : '—',
+      last ? number.format(last.balance / 1000) : '—',
+      last?.date || '—'];
+  });
+  const headings = ['Ingredient','Unit','Previous balance','Latest stock in','Current balance','Last entry'];
+  const table = stockTable(headings,rows);
+  byId('bakery-stock-summary').replaceChildren(table);
+  const sheet = byId('sheet');
+  const print = element('div');
+  print.className = 'print-side stock-sheet';
+  print.append(element('h2', 'New Monis Snacks · Upper Bakery Stock'),
+    element('p', businessDayFormat.format(new Date())), table.cloneNode(true));
+  sheet.replaceChildren(print);
+  // Keep the stock table on the tab and show the duplicate only in print.
+  sheet.hidden = false;
+}
+
+fillStockUnit(byId('bakery-ingredient-unit'));
+byId('bakery-stock-product').onchange = () => renderBakeryStockEntry();
+
+function saveBakeryStock(stock, message) {
+  const status = byId('bakery-stock-status');
+  try {
+    localStorage.setItem(bakeryStockKey, JSON.stringify(stock));
+  } catch {
+    status.textContent = 'Stock එක save කරන්න බැරි වුණා.';
+    return false;
+  }
+  status.textContent = message;
+  return true;
+}
+
+byId('bakery-ingredient-form').onsubmit = event => {
+  event.preventDefault();
+  const stock = readBakeryStock();
+  const name = byId('bakery-ingredient-name').value.trim().replace(/\s+/g, ' ');
+  const unit = byId('bakery-ingredient-unit').value;
+  const key = stockNameKey(name);
+  if (!name || !ingredientUnits.includes(unit)) return;
+  const preset = bakeryPresetForName(name);
+  const existing = bakeryIngredientsForStock(stock).find(item => item.key === key ||
+    (preset && bakeryPresetForName(item.name) === preset));
+  if (existing) {
+    byId('bakery-stock-status').textContent = 'මේ ingredient එක ලැයිස්තුවේ තියෙනවා. Stock entry එකෙන් තෝරන්න.';
+  } else {
+    stock.ingredients = {...stock.ingredients,[key]:{name,unit}};
+    if (!saveBakeryStock(stock,name + ' added to stock and labels.')) return;
+    event.target.reset();
+    renderBakeryStock();
+  }
+  byId('bakery-stock-product').value = existing?.key || key;
+  renderBakeryStockEntry();
+};
+
+byId('bakery-stock-form').onsubmit = event => {
+  event.preventDefault();
+  if (!session) return;
+  const stock = readBakeryStock();
+  const key = byId('bakery-stock-product').value;
+  const item = bakeryIngredientsForStock(stock).find(ingredient => ingredient.key === key);
+  const fixed = Object.hasOwn(stock.ingredients,key) ? stock.ingredients[key] : null;
+  const unit = fixed?.unit || byId('bakery-stock-unit').value;
+  const kind = byId('bakery-stock-kind').value;
+  const qty = byId('bakery-stock-quantity');
+  const amount = Math.round(qty.valueAsNumber * 1000);
+  const prior = stock.entries.findLast(entry => entry.key === key);
+  if (!item || !Object.hasOwn(stockKinds,kind) || !ingredientUnits.includes(unit) ||
+      !Number.isSafeInteger(amount) || amount < 0 || (!amount && kind !== 'opening') ||
+      (kind === 'opening' && prior)) {
+    byId('bakery-stock-status').textContent = 'Ingredient, unit සහ quantity පරීක්ෂා කරන්න.';
+    return;
+  }
+  const before = prior?.balance || 0;
+  const balance = before + (kind === 'out' ? -amount : amount);
+  if (balance < 0 || !Number.isSafeInteger(balance)) {
+    byId('bakery-stock-status').textContent = 'ඉතිරි තොගය ඉක්මවා යන ප්‍රමාණයක් save කරන්න බැහැ.';
+    return;
+  }
+  if (!fixed) stock.ingredients = {...stock.ingredients,[key]:{name:item.name,unit}};
+  stock.entries.push({syncId:uid31(),unsent:true,key,kind,amount,before,balance,date:businessDayFormat.format(new Date()),
+    by:loginUsername() || '',note:byId('bakery-stock-note').value.trim()});
+  if (!saveBakeryStock(stock,item.name + ' · ' + stockKinds[kind] + ' saved.')) return;
+  qty.value = '';
+  byId('bakery-stock-note').value = '';
+  renderBakeryStock();
+};
+
+byId('print-bakery-stock').onclick = () => {
+  if (activeView === 'bakery-stock') openPrintView();
+};
+
+function requestOptions(select, list, selected, placeholder, showPrintedStatus = false) {
+  select.replaceChildren(new Option(placeholder, ''));
+  for (const request of list) {
+    const products = request.products.map(product => product.name).join(', ');
+    const details = [request.date, products, request.id];
+    if (showPrintedStatus) details.unshift(printedRequests.has(request.id) ? 'Printed' : 'Pending');
+    select.append(new Option(details.join(' · '), request.id));
+  }
+  select.value = list.some(request => request.id === selected) ? selected : '';
+  return select.value;
+}
+function renderRequests() {
+  const pending = requests.filter(request => !printedRequests.has(request.id));
+  pendingId = requestOptions(byId('pending'), pending, pendingId,
+    pending.length ? 'Select pending request' : 'No pending requests');
+  historyId = requestOptions(byId('history'), history31(), historyId,
+    history31().length ? 'Select saved request' : 'No saved requests', true);
+  const selected = activeView === 'work' ? pendingId : activeView === 'saved' ? historyId : '';
+  show(history31().find(request => request.id === selected));
+  if (activeView === 'bakery-labels') renderBakeryLabels();
+  if (activeView === 'bakery-stock') renderBakeryStockSheet();
+}
+byId('pending').onchange = () => {
+  pendingId = byId('pending').value;
+  renderRequests();
+};
+byId('history').onchange = () => {
+  historyId = byId('history').value;
+  renderRequests();
+};
+function printSelectedRequest() {
+  if (!batchPrintRequests.length || !batchPrintRequests.every(canPrint)) return;
+  updatePrintedStamps();
+  fitBatchSlots();
+  openPrintView();
+}
+byId('print').onclick = printSelectedRequest;
+byId('print-complete').onclick = () => {
+  if (activeView !== 'work' || !pendingId || !batchPrintRequests.length || !batchPrintRequests.every(canPrint)) return;
+  const completed = new Set([...printedRequests, ...batchPrintRequests.map(request => request.id)]);
+  try {
+    localStorage.setItem(printedKey, JSON.stringify([...completed]));
+  } catch {
+    notify('Print status එක save කරන්න බැරි වුණා. Requests Pending ලැයිස්තුවේ තියෙනවා.');
+    return;
+  }
+  for (const id of completed) printedRequests.add(id);
+  pendingId = '';
+  renderRequests();
+  notify('Print complete. Request එක History එකෙන් නැවත විවෘත කරන්න පුළුවන්.');
+};
+const snacksProjectUrl = 'https://hmlrniqcccrjemltrkgy.supabase.co';
+const syncedKey = 'monis-snacks-synced:' + snacksProjectUrl;
+const syncSessionKey = 'monis-snacks-sync-session';
+const defaultSyncKey = "sb_publishable_gEhLUpB0uhEwlSX0lAEqFQ_XEUCT1va";
+const syncConfig = defaultSyncKey;
+let synced = new Set(JSON.parse(localStorage.getItem(syncedKey) || '[]'));
+let session = JSON.parse(sessionStorage.getItem(syncSessionKey) || 'null');
+let remoteHistory = [];
+const journalKey = 'monis-snacks-31-journal';
+const uid31 = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+function replay31(events) {
+  const names = new Set(), ingredients = new Map(), entries = [], balances = new Map(), seen = new Set();
+  for (const e of events) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    const k = e.key;
+    if (e.type === 'staff') {
+      if(e.present) names.add(k); else names.delete(k);
+    } else if (e.type === 'ingredient') {
+      if (ingredients.has(k) && ingredients.get(k).unit !== e.item.unit) throw Error('Stock unit conflict');
+      ingredients.set(k,e.item);
+    } else {
+      const {kind,amount} = e.entry;
+      if (!ingredients.has(k) || !['opening','in','out'].includes(kind) ||
+          !Number.isSafeInteger(amount) || amount < 0 || (kind==='opening' && balances.has(k)))
+        throw Error('Stock conflict');
+      const before = balances.get(k) || 0;
+      const balance = before + (kind==='out' ? -amount : amount);
+      if (!Number.isSafeInteger(balance) || balance < 0) throw Error('Stock balance conflict');
+      balances.set(k,balance);
+      entries.push({...e.entry,key:k,before,balance,syncId:e.id});
+    }
+  }
+  return {names,stock:{ingredients:Object.fromEntries(ingredients),entries}};
+}
+async function syncShared31(active) {
+  const stock=readBakeryStock(), current=[...staffNames];
+  if(localStorage.getItem('monis-snacks-31-before-merge')===null)
+    localStorage.setItem('monis-snacks-31-before-merge',JSON.stringify({stock,names:current}));
+  const previous=JSON.parse(localStorage.getItem(journalKey)||'{"names":[],"items":{},"pending":[]}');
+  const batch=previous.pending;
+  for(const key of new Set([...previous.names,...current])) {
+    if(previous.names.includes(key)!==current.includes(key))
+      batch.push({type:'staff',key,present:current.includes(key),id:uid31()});
+  }
+  for(const [key,item] of Object.entries(stock.ingredients)) {
+    if(previous.items[key]?.unit!==item.unit || previous.items[key]?.name!==item.name)
+      batch.push({type:'ingredient',key,item,id:uid31()});
+  }
+  localStorage.setItem(journalKey, JSON.stringify({names:current,items:stock.ingredients,pending:batch}));
+  for(const [i,entry] of stock.entries.entries()) {
+    if(entry.syncId && !entry.unsent) continue;
+    const {syncId,unsent,...value}=entry;
+    const id=syncId || Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+      new TextEncoder().encode(JSON.stringify([i,value])))),b=>b.toString(16).padStart(2,'0')).join('');
+    batch.push({type:'movement',key:entry.key,entry:value,id});
+  }
+  let result;
+  for(let offset=0;offset<Math.max(1,batch.length);offset+=100) {
+    result=await syncFetch('/rest/v1/rpc/snacks_sync31',{batch:batch.slice(offset,offset+100)},active.access_token);
+  }
+  if(session!==active || JSON.stringify(readBakeryStock())!==JSON.stringify(stock) ||
+     JSON.stringify([...staffNames])!==JSON.stringify(current)) return;
+  if(!Array.isArray(result.history) || !result.history.every(r=>r && typeof r.id==='string' && Array.isArray(r.products))) throw Error('Invalid history');
+  remoteHistory=result.history;
+  renderRequests();
+  const next=replay31(result.events);
+  if(batch.some(e=>!result.events.some(r=>r.id===e.id))) throw Error('Missing acknowledgement');
+  if(!saveStaffDirectory(next.names)) throw Error('Storage full');
+  localStorage.setItem(bakeryStockKey,JSON.stringify(next.stock));
+  localStorage.setItem(journalKey,JSON.stringify({names:[...next.names],items:next.stock.ingredients,pending:[]}));
+  refreshStaff();
+  if(activeView==='bakery-stock' && !document.activeElement.closest('input,select,textarea')) renderBakeryStock();
+}
+function history31(){
+  return [...new Map([...remoteHistory,...requests].map(r=>[r.id,r])).values()];
+}
+function recipeQueue31(){return 'snacks31-publish-'+(session.user?.id || loginUsername())}
+
+let syncing = false;
+let syncRole = null;
+let dashboardDay = '';
+let dashboardRequests = [];
+let dashboardMetadata = {};
+let syncFailed = false;
+let lastSync = null;
+
+const dashboardTime = new Intl.DateTimeFormat('en-LK', {
+  dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Colombo'
+});
+
+function showConnection() {
+  const network = navigator.onLine ? 'Online' : 'Offline';
+  const count = requests.filter(request => !synced.has(request.id)).length;
+  byId('connection').textContent = network + ' · ' + (session
+    ? count + ' pending sync'
+    : 'මෙම phone එකේ save වේ / Saved on this phone');
+  byId('app-nav').hidden = !session;
+  byId('dashboard-tab').hidden = byId('accounts-tab').hidden = syncRole !== 'admin';
+  byId('publish-recipe').hidden = syncRole !== 'admin';
+  byId('reset-panel').hidden = syncRole !== 'admin';
+  byId('sync-now').disabled = !navigator.onLine || syncing;
+  byId('create-staff').hidden = syncRole !== 'admin';
+  byId('dashboard-sync-now').disabled = syncing || !navigator.onLine;
+  const state = !navigator.onLine ? 'Offline' : syncing ? 'Syncing…' :
+    syncFailed ? 'Sync failed · Sync now ඔබන්න' : 'Online';
+  const stamp = lastSync ? ' · Last sync ' + dashboardTime.format(lastSync) : '';
+  byId('dashboard-sync-status').textContent = byId('sync-status').textContent = state + stamp;
+}
+function renderDashboard() {
+  const products = byId('dashboard-products');
+  const entries = byId('dashboard-entries');
+  const status = byId('dashboard-status');
+  const table = byId('dashboard-totals');
+  const details = byId('dashboard-details');
+  products.replaceChildren();
+  entries.replaceChildren();
+  table.hidden = details.hidden = true;
+  status.textContent = '';
+  if (syncRole !== 'admin' || activeView !== 'dashboard') return;
+
+  const today = businessDayFormat.format(new Date());
+  if (dashboardDay !== today) {
+    status.textContent = 'අද requests බලන්න Sync කරන්න.';
+    return;
+  }
+
+  const todayRequests = new Map(dashboardRequests.map(request => [request.id, request]));
+  const localPending = new Set();
+  for (const request of requests) {
+    if (request.date === today && !synced.has(request.id) && !todayRequests.has(request.id)) {
+      todayRequests.set(request.id, request);
+      localPending.add(request.id);
+    }
+  }
+  const totals = new Map();
+  for (const request of todayRequests.values()) {
+    const items = [];
+    for (const product of request.products) {
+      if (!Number.isSafeInteger(product.quantity) || product.quantity <= 0 || !product.name) continue;
+      totals.set(product.name, (totals.get(product.name) || 0n) + BigInt(product.quantity));
+      items.push(product.name + ' × ' + product.quantity);
+    }
+    const staff = Array.isArray(request.staff) ? request.staff.join(', ') : request.staff;
+    const pending = localPending.has(request.id);
+    const metadata = dashboardMetadata[request.id] || {};
+    const created = Date.parse(request.createdAt);
+    const received = Date.parse(metadata.received_at);
+    const time = Number.isFinite(created) ? 'Saved ' + dashboardTime.format(created) :
+      Number.isFinite(received) ? 'First synced ' + dashboardTime.format(received) : 'Request date ' + request.date;
+    const author = metadata.submitted_by || (pending ? 'This phone · Pending sync' : 'Account unavailable');
+    const entry = element('li');
+    entry.append(element('strong', items.join(', ')),
+      element('p', 'Entered by / ඇතුළත් කළේ ' + author),
+      element('p', time));
+    if (staff) entry.append(element('p', 'Assigned staff / වැඩ කරන අය ' + staff));
+    entries.append(entry);
+  }
+  const format = new Intl.NumberFormat('en-LK');
+  for (const [name, quantity] of [...totals.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const row = element('tr');
+    row.append(element('td', name), element('td', format.format(quantity)));
+    products.append(row);
+  }
+  table.hidden = !totals.size;
+  details.hidden = !todayRequests.size;
+  status.textContent = todayRequests.size ? todayRequests.size + ' requests' :
+    'අද requests නැහැ / No requests today';
+}
+
+function loginUsername(account = session) {
+  return account?.snacksUsername || account?.user?.app_metadata?.snacks_username ||
+    account?.user?.user_metadata?.username || '';
+}
+function saveSyncSession(next, username = loginUsername()) {
+  if (next && username) next = {...next, snacksUsername:username};
+  session = next;
+  if (next) sessionStorage.setItem(syncSessionKey, JSON.stringify(next));
+  else sessionStorage.removeItem(syncSessionKey);
+}
+function clearDashboardAccess() {
+  remoteHistory=[];
+  syncRole = null;
+  dashboardDay = '';
+  dashboardRequests = [];
+  dashboardMetadata = {};
+  syncFailed = false;
+  lastSync = null;
+  byId('dashboard-details').open = false;
+  if (!session || ['dashboard', 'user-accounts'].includes(activeView)) openView('sync-panel');
+  renderDashboard();
+}
+async function syncFetch(path, body, authToken) {
+  const response = await fetch(snacksProjectUrl + path, {
+    method:'POST',
+    headers:{
+      apikey:syncConfig,
+      'Content-Type':'application/json',
+      ...(authToken ? {Authorization:'Bearer ' + authToken} : {})
+    },
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(15000)
+  });
+  if (!response.ok) {
+    const error = new Error('Sync HTTP ' + response.status);
+    error.status = response.status;
+    throw error;
+  }
+  return response.json();
+}
+const accountsPath = '/functions/v1/snacks-accounts';
+const passwordStatus = byId('password-status');
+
+function setLoginPasswordVisible(visible) {
+  byId('show-login-password').checked = visible;
+  byId('login-password').type = visible ? 'text' : 'password';
+}
+byId('show-login-password').onchange = event => setLoginPasswordVisible(event.target.checked);
+
+function selectPasswordPanel(panel) {
+  byId('password-change').hidden = panel !== 'change';
+  byId('password-recovery').hidden = panel !== 'recovery';
+  byId('open-password-change').setAttribute('aria-expanded', panel === 'change');
+  byId('open-password-recovery').setAttribute('aria-expanded', panel === 'recovery');
+  passwordStatus.textContent = '';
+  if (panel !== 'change') byId('password-change').reset();
+  if (panel !== 'recovery') byId('recovery-complete').reset();
+}
+byId('open-password-change').onclick = () => {
+  const open = byId('password-change').hidden;
+  selectPasswordPanel(open ? 'change' : null);
+  if (open) {
+    byId('change-username').value = byId('login-username').value;
+    byId('change-username').focus();
+  }
+};
+byId('open-password-recovery').onclick = () => {
+  selectPasswordPanel(byId('password-recovery').hidden ? 'recovery' : null);
+};
+
+function requireNewPassword(first, second) {
+  const value = byId(first).value;
+  if (value !== byId(second).value || value.length < 8 || new TextEncoder().encode(value).length > 72) {
+    throw new Error('අලුත් password දෙක සමාන වෙන්න ඕනේ. අක්ෂර 8ක් හෝ වැඩි ගණනක් දාන්න.');
+  }
+  return value;
+}
+
+function passwordAction(formId, status, run) {
+  const form = byId(formId);
+  const button = form.querySelector('button');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    if (!navigator.onLine) {
+      status.textContent = 'මේ සඳහා internet සම්බන්ධතාවය අවශ්‍යයි.';
+      return;
+    }
+    button.disabled = true;
+    status.textContent = '';
+    try {
+      status.textContent = await run(form);
+    } catch (error) {
+      status.textContent = ({
+        400:'Password එක පරීක්ෂා කරන්න. වෙනස්, ශක්තිමත් password එකක් දාන්න.',
+        401:'Username, password හෝ recovery link එක පරීක්ෂා කරන්න.',
+        403:'මේ account එකට අවසර නැහැ.',
+        404:'Staff username එක හමු වුණේ නැහැ.',
+        409:'Username එක දැනටමත් තියෙනවා හෝ වෙනස් වෙලා. List එක refresh කරන්න.',
+        429:'ඉල්ලීම් වැඩියි. ටික වේලාවකින් නැවත උත්සාහ කරන්න.',
+      })[error.status] || (error.status || error instanceof TypeError
+        ? 'දැනට ඉල්ලීම අවසන් කරන්න බැහැ. නැවත උත්සාහ කරන්න.'
+        : error.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+passwordAction('password-change', passwordStatus, async () => {
+  const username = byId('change-username').value.trim();
+  const current = byId('change-current').value;
+  const next = requireNewPassword('change-new', 'change-confirm');
+  if (current === next) throw new Error('වෙනස් අලුත් password එකක් තෝරන්න.');
+  await syncFetch(accountsPath, {action:'change_password', username, password:current, new_password:next});
+  selectPasswordPanel(null);
+  byId('login-username').value = username;
+  byId('login-password').value = '';
+  setLoginPasswordVisible(false);
+  return 'Password එක වෙනස් කළා. අලුත් password එකෙන් Sign in වෙන්න.';
+});
+
+passwordAction('recovery-send', passwordStatus, async () => {
+  await syncFetch(accountsPath, {action:'send_admin_recovery'});
+  return 'Admin email inbox සහ Spam folder එක බලන්න.';
+});
+
+function recoveryProof(value) {
+  const invalid = () => new Error('Admin recovery email එකේ සම්පූර්ණ reset link එක copy කරලා paste කරන්න.');
+  let link;
+  try { link = new URL(value.trim()); }
+  catch { throw invalid(); }
+  if (link.origin === snacksProjectUrl && link.pathname === '/auth/v1/verify' &&
+      link.searchParams.get('type') === 'recovery' && link.searchParams.get('token')) {
+    return {token_hash:link.searchParams.get('token')};
+  }
+  const fragment = new URLSearchParams(link.hash.slice(1));
+  if (['http:', 'https:'].includes(link.protocol) && ['localhost', '127.0.0.1'].includes(link.hostname) &&
+      fragment.get('type') === 'recovery' && fragment.get('access_token')) {
+    return {access_token:fragment.get('access_token')};
+  }
+  throw invalid();
+}
+
+passwordAction('recovery-complete', passwordStatus, async () => {
+  const next = requireNewPassword('recovery-new', 'recovery-confirm');
+  const proof = recoveryProof(byId('recovery-link').value);
+  await syncFetch(accountsPath, {action:'complete_admin_recovery', new_password:next, ...proof});
+  selectPasswordPanel(null);
+  byId('login-username').value = 'admin';
+  byId('login-password').value = '';
+  setLoginPasswordVisible(false);
+  return 'Admin password එක reset කළා. අලුත් password එකෙන් Sign in වෙන්න.';
+});
+
+passwordAction('reset-staff-login', byId('reset-staff-status'), async form => {
+  if (!session || syncRole !== 'admin') throw new Error('Admin account එකෙන් Sign in වෙන්න.');
+  try {
+    await syncFetch(accountsPath, {
+      action:'reset_staff', username:byId('reset-staff-username').value.trim(),
+      password:byId('reset-staff-password').value
+    }, session.access_token);
+    form.reset();
+    return 'Staff password එක reset කළා.';
+  } finally {
+    byId('reset-staff-password').value = '';
+  }
+});
+
+const staffLoginList = byId('staff-login-list');
+const manageStaffStatus = byId('manage-staff-status');
+let selectedStaffLogin = null;
+let staffListRequest = 0;
+
+function closeStaffAction() {
+  selectedStaffLogin = null;
+  byId('edit-staff-login').hidden = true;
+  byId('delete-staff-login').hidden = true;
+}
+
+byId('cancel-edit-staff').onclick = byId('cancel-delete-staff').onclick = closeStaffAction;
+byId('refresh-logins').onclick = refreshStaffLogins;
+
+async function refreshStaffLogins() {
+  if (!session || syncRole !== 'admin') return;
+  const request = ++staffListRequest;
+  const activeSession = session;
+  const status = byId('staff-login-list-status');
+  closeStaffAction();
+  staffLoginList.replaceChildren();
+  status.textContent = 'Staff logins ලබාගනිමින්…';
+  try {
+    const result = await syncFetch(accountsPath, {action:'list_staff'}, activeSession.access_token);
+    if (request !== staffListRequest || session !== activeSession || syncRole !== 'admin') return;
+    status.textContent = result.staff.length ? '' : 'Staff logins තවම නැහැ.';
+    for (const staff of result.staff) {
+      const row = element('li');
+      row.className = 'staff-entry';
+      const actions = [
+        ['Edit', () => {
+          closeStaffAction();
+          selectedStaffLogin = staff;
+          byId('edit-staff-username').value = staff.username;
+          byId('edit-staff-login').hidden = false;
+          byId('edit-staff-username').focus();
+        }],
+        ['Reset password', () => {
+          closeStaffAction();
+          byId('reset-staff-username').value = staff.username;
+          byId('reset-staff-password').focus();
+        }],
+        ['Delete', () => {
+          closeStaffAction();
+          selectedStaffLogin = staff;
+          byId('delete-staff-description').textContent = staff.username + ' login එක ඉවත් කරන්නද? කලින් save කළ requests තියෙනවා.';
+          byId('delete-staff-login').hidden = false;
+          byId('cancel-delete-staff').focus();
+        }],
+      ];
+      row.append(element('span', staff.username));
+      for (const [label, activate] of actions) {
+        const button = element('button', label);
+        Object.assign(button, {type:'button', className:'secondary', onclick:activate});
+        button.setAttribute('aria-label', label + ' ' + staff.username);
+        row.append(button);
+      }
+      staffLoginList.append(row);
+    }
+  } catch {
+    if (request === staffListRequest && session === activeSession) {
+      status.textContent = 'Staff logins ගන්න බැරි වුණා. Internet බලලා Refresh list ඔබන්න.';
+    }
+  }
+}
+
+async function manageStaffLogin(action, fields = {}) {
+  if (!session || syncRole !== 'admin' || !selectedStaffLogin) throw new Error('Staff login එකක් තෝරන්න.');
+  const activeSession = session;
+  const {id, username} = selectedStaffLogin;
+  await syncFetch(accountsPath, {action, user_id:id, username, ...fields}, activeSession.access_token);
+  if (session === activeSession) await refreshStaffLogins();
+}
+
+passwordAction('edit-staff-login', manageStaffStatus, async () => {
+  const username = byId('edit-staff-username').value.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(username)) throw new Error('Username එකට අකුරු 3–32ක් දාන්න.');
+  await manageStaffLogin('rename_staff', {new_username:username});
+  return 'Staff username එක වෙනස් කළා.';
+});
+
+passwordAction('delete-staff-login', manageStaffStatus, async () => {
+  await manageStaffLogin('delete_staff');
+  return 'Staff login එක ඉවත් කළා.';
+});
+
+passwordAction('change-admin-password', byId('admin-password-status'), async form => {
+  if (!session || syncRole !== 'admin') throw new Error('Admin account එකෙන් Sign in වෙන්න.');
+  const current = byId('admin-current-password').value;
+  const next = requireNewPassword('admin-new-password', 'admin-confirm-password');
+  if (current === next) throw new Error('වෙනස් අලුත් password එකක් තෝරන්න.');
+  try {
+    await syncFetch(accountsPath, {action:'change_admin_password', password:current, new_password:next}, session.access_token);
+    return 'Admin password එක වෙනස් කළා.';
+  } finally {
+    form.reset();
+  }
+});
+
+async function signIn(event) {
+  event.preventDefault();
+  const password = byId('login-password');
+  const button = byId('login-submit');
+  if (session || button.disabled) return;
+  if (!navigator.onLine) {
+    notify('Sign in කරන්න internet සම්බන්ධතාවය අවශ්‍යයි.');
+    return;
+  }
+  button.disabled = true;
+  try {
+    const username = byId('login-username').value.trim().toLowerCase();
+    const result = await syncFetch(accountsPath, {
+      action:'login', username, password:password.value
+    });
+    if (!result.session?.access_token || !['admin', 'staff'].includes(result.role)) {
+      throw new Error('Invalid login response');
+    }
+    saveSyncSession(result.session, username);
+    selectPasswordPanel(null);
+    syncRole = result.role;
+    showConnection();
+    openView('work');
+    notify('');
+    syncRequests();
+  } catch (error) {
+    notify(error.status === 401 || error.status === 400
+      ? 'Username හෝ password එක වැරදියි.'
+      : 'Sign in කරන්න බැරි වුණා. Internet සම්බන්ධතාවය බලලා නැවත උත්සාහ කරන්න.');
+  } finally {
+    button.disabled = false;
+    password.value = '';
+    setLoginPasswordVisible(false);
+  }
+}
+
+byId('app-sign-in').onsubmit = signIn;
+byId('create-staff').onsubmit = async event => {
+  event.preventDefault();
+  const password = byId('staff-password');
+  const button = byId('create-staff-submit');
+  const form = byId('create-staff');
+  const status = byId('create-staff-status');
+  if (!session || syncRole !== 'admin' || button.disabled) return;
+  button.disabled = byId('sync-logout').disabled = true;
+  status.textContent = '';
+  try {
+    const result = await syncFetch(accountsPath, {
+      action:'create_staff', username:byId('staff-username').value.trim(), password:password.value
+    }, session.access_token);
+    status.textContent = 'User created: ' + result.username;
+    form.reset();
+    refreshStaffLogins();
+  } catch (error) {
+    status.textContent = ({
+      400:'Username එක සහ අකුරු 8ක් හෝ වැඩි password එකක් බලන්න.',
+      401:'Admin account එකෙන් නැවත sign in කරන්න.',
+      403:'User හදන්න Admin අවසරය අවශ්‍යයි.',
+      409:'මේ username එක දැනටමත් භාවිතයේ තියෙනවා.'
+    })[error.status] || 'User හදන්න බැරි වුණා. නැවත උත්සාහ කරන්න.';
+  } finally {
+    button.disabled = false;
+    byId('sync-logout').disabled = syncing;
+    password.value = '';
+  }
+};
+
+async function syncRecipeCatalog(changes = null, knownRevision = catalog.revision, previous = '', name = '') {
+  if (recipeSyncBusy || !session || !navigator.onLine || (changes && (syncRole !== 'admin' || catalog.revision === null))) {
+    if (changes) notify('Recipe publish කරන්න internet සම්බන්ධතාවය සහ Sync තත්ත්වය බලන්න.');
+    return false;
+  }
+  recipeSyncBusy = true;
+  const activeSession = session;
+  const publishButton = byId('publish-recipe');
+  publishButton.disabled = true;
+  try {
+    const result = await syncFetch('/rest/v1/rpc/sync_snacks_recipe_catalog', {
+      known_revision:knownRevision, changes
+    }, activeSession.access_token);
+    if (session !== activeSession) return false;
+    if (result.recipes !== null) {
+      if (!Number.isInteger(result.revision) || !result.recipes || typeof result.recipes !== 'object' || Array.isArray(result.recipes)) {
+        throw new Error('Invalid recipe catalog');
+      }
+      const previousRecipes = recipes;
+      const next = {revision:result.revision, recipes:result.recipes};
+      localStorage.setItem(catalogKey, JSON.stringify(next));
+      catalog = next;
+      recipes = loadRecipes(savedRecipeOverrides);
+      for (const row of byId('items').children) {
+        const name = row.querySelector('select').value;
+        if (JSON.stringify(previousRecipes[name]) !== JSON.stringify(recipes[name])) {
+          overrides.delete(row);
+          batchDrafts.get(row).lotNumbers.clear();
+        }
+      }
+      refreshProducts(result.status === 'published' ? previous : '', name);
+      preview();
+    }
+    if (result.status === 'conflict') {
+      notify('Recipe ලැයිස්තුව වෙනස් වෙලා. Recipe එක නැවත තෝරලා අලුත් විස්තර බලන්න.');
+    }
+    return result.status === 'published';
+  } catch {
+    if (changes) notify('Recipe publish වුණාද කියලා තහවුරු කරගන්න බැරි වුණා. Sync කරලා බලන්න.');
+    return false;
+  } finally {
+    recipeSyncBusy = false;
+    publishButton.disabled = false;
+  }
+}
+
+let activeSync = null;
+
+function syncRequests() {
+  if (!activeSync) {
+    activeSync = runSyncRequests().finally(() => { activeSync = null; });
+  }
+  return activeSync;
+}
+
+async function runSyncRequests() {
+  if (!syncConfig || !session || !navigator.onLine || syncing) return;
+  syncing = true;
+  showConnection();
+  byId('sync-now').disabled = byId('sync-logout').disabled = true;
+  try {
+    if (!session.expires_at || session.expires_at <= Date.now() / 1000 + 30) {
+      try {
+        saveSyncSession(await syncFetch('/auth/v1/token?grant_type=refresh_token', {
+          refresh_token:session.refresh_token
+        }));
+      } catch (error) {
+        if (error.status === 400) error.status = 401;
+        throw error;
+      }
+    }
+    let pending;
+    do {
+      pending = requests.filter(request => !synced.has(request.id)).slice(0, 50);
+      const result = await syncFetch('/rest/v1/rpc/sync_snacks_requests_v2', {
+        outgoing:pending
+      }, session.access_token);
+      if (!['admin', 'staff'].includes(result.role) || !Array.isArray(result.accepted) ||
+          !Array.isArray(result.admin_today) || pending.some(request => !result.accepted.includes(request.id))) {
+        throw new Error('Invalid sync reply');
+      }
+      const removed = new Set();
+      const confirmed = new Set([...synced, ...result.accepted.filter(id => !removed.has(id))]);
+      localStorage.setItem(syncedKey, JSON.stringify([...confirmed]));
+      synced = confirmed;
+      if (result.role !== 'admin') clearDashboardAccess();
+      syncRole = result.role;
+      if (syncRole === 'admin') {
+        dashboardDay = result.date;
+        dashboardRequests = result.admin_today;
+        dashboardMetadata = result.admin_meta || {};
+        lastSync = new Date();
+        renderDashboard();
+      }
+    } while (pending.length);
+    syncFailed = false;
+    await syncRecipeCatalog();
+    if(syncRole==='admin'){
+      if(activeView==='user-accounts' && !selectedStaffLogin && !byId('create-staff-submit').disabled)
+        await refreshStaffLogins();
+      const key=recipeQueue31();
+      const queued=JSON.parse(localStorage.getItem(key)||'null');
+      if(queued && !queued.conflict){
+        if(await syncRecipeCatalog(...queued.args)) localStorage.removeItem(key);
+        else if(catalog.revision!==queued.args[1]) {
+          localStorage.setItem(key+'-conflict-'+uid31(),JSON.stringify(queued));
+          localStorage.removeItem(key);
+          notify('Queued recipe needs review. Reopen the recipe before publishing.');
+        }
+      }
+    }
+    try { await syncShared31(session); }
+    catch(error){syncFailed=true;notify('Shared sync incomplete. Local data retained. '+error.message);}
+  } catch (error) {
+    syncFailed = true;
+    if (error.status === 401 || error.status === 403) {
+      saveSyncSession(null);
+      clearDashboardAccess();
+      notify('Sync access අවශ්‍යයි. අවසර ලබාදී ඇති Snacks account එකෙන් sign in කරන්න.');
+    } else {
+      notify('Sync එක අවසන් වුණේ නැහැ. Phone එකේ save කරපු requests නැවත sync කරන්න පුළුවන්.');
+    }
+  } finally {
+    syncing = false;
+    byId('sync-logout').disabled = !!byId('create-staff-submit').disabled;
+    showConnection();
+  }
+}
+byId('sync-now').onclick = byId('dashboard-sync-now').onclick = syncRequests;
+byId('nav-logout').onclick = byId('sync-logout').onclick = () => {
+  if (syncing || byId('create-staff-submit').disabled) return;
+  saveSyncSession(null);
+  clearDashboardAccess();
+  showConnection();
+  byId('login-password').value = '';
+  byId('create-staff').reset();
+  staffListRequest++;
+  staffLoginList.replaceChildren();
+  closeStaffAction();
+  manageStaffStatus.textContent = '';
+  byId('change-admin-password').reset();
+  byId('admin-password-status').textContent = '';
+  byId('reset-staff-login').reset();
+  byId('reset-staff-status').textContent = '';
+  byId('create-staff-status').textContent = '';
+  byId('login-username').focus();
+};
+
+const resetPanel = byId('reset-panel');
+const resetForm = byId('reset-form');
+const resetSubmit = byId('reset-submit');
+const resetStatus = byId('reset-status');
+let resetRequestCount = null;
+
+function clearResetRequests(value) {
+  const cutoff = Date.parse(value);
+  const removed = new Set();
+  if (!Number.isFinite(cutoff)) return removed;
+  const current = savedRequests();
+  const remaining = current.filter(request => {
+    const created = Date.parse(request.createdAt);
+    if (Number.isFinite(created) && created > cutoff) return true;
+    removed.add(request.id);
+    return false;
+  });
+  if (!removed.size) return removed;
+  const nextPrinted = [...printedRequests].filter(id => !removed.has(id));
+  localStorage.setItem(requestsKey, JSON.stringify(remaining));
+  requests.splice(0, requests.length, ...remaining);
+  localStorage.setItem(printedKey, JSON.stringify(nextPrinted));
+  for (const id of removed) {
+    printedRequests.delete(id);
+    synced.delete(id);
+  }
+  localStorage.setItem(syncedKey, JSON.stringify([...synced]));
+  renderRequests();
+  return removed;
+}
+
+function resetHistory(expectedCount) {
+  return syncFetch('/rest/v1/rpc/reset_snacks_requests', {
+    expected_count:expectedCount, confirmation:'RESET'
+  }, session.access_token);
+}
+
+function showResetCount(count) {
+  resetRequestCount = count;
+  byId('reset-count').textContent = 'Cloud requests: ' + count;
+  resetSubmit.disabled = false;
+}
+
+resetPanel.ontoggle = async () => {
+  if (!resetPanel.open) {
+    resetForm.reset();
+    resetStatus.textContent = '';
+    return;
+  }
+  if (!session || syncRole !== 'admin') return;
+  resetRequestCount = null;
+  resetSubmit.disabled = true;
+  byId('reset-count').textContent = '';
+  resetStatus.textContent = 'Requests ගණන බලනවා…';
+  try {
+    const result = await resetHistory(null);
+    if (result.status !== 'conflict' || !Number.isSafeInteger(result.request_count)) throw new Error('Invalid count');
+    if (!resetPanel.open || syncRole !== 'admin') return;
+    showResetCount(result.request_count);
+    resetStatus.textContent = '';
+  } catch {
+    resetStatus.textContent = 'Request count ගන්න බැරි වුණා. Internet බලලා Master Reset නැවත අරින්න.';
+  }
+};
+
+resetForm.onsubmit = async event => {
+  event.preventDefault();
+  if (!session || syncRole !== 'admin' || resetSubmit.disabled || resetRequestCount === null ||
+      byId('reset-confirm').value !== 'RESET') return;
+  resetSubmit.disabled = true;
+  try {
+    const result = await resetHistory(resetRequestCount);
+    if (result.status === 'conflict') {
+      resetForm.reset();
+      showResetCount(result.request_count);
+      resetStatus.textContent = 'Requests ගණන වෙනස් වෙලා. ගණන බලලා නැවත තහවුරු කරන්න.';
+      return;
+    }
+    if (result.status !== 'reset') throw new Error('Unexpected reset response');
+    clearResetRequests(result.reset_before);
+    dashboardRequests = [];
+    dashboardMetadata = {};
+    renderDashboard();
+    await syncRequests();
+    resetForm.reset();
+    resetRequestCount = null;
+    byId('reset-count').textContent = '';
+    resetStatus.textContent = result.request_count + ' cloud requests clear කළා.';
+  } catch {
+    resetStatus.textContent = 'Reset එක තහවුරු කරගන්න බැරි වුණා. Sync now ඔබලා නැවත බලන්න.';
+  } finally {
+    resetSubmit.disabled = resetRequestCount === null;
+  }
+};
+
+function updateAction(path) {
+  if (nativeShell) {
+    location.assign('/' + path);
+    return;
+  }
+  // Laptop / browser version: updates arrive when the page is reloaded.
+  if (path === 'refresh-app' && refreshForUpdate) {
+    const sync = refreshForUpdate.sync;
+    refreshForUpdate = null;
+    Promise.resolve(sync).finally(() => location.reload());
+  }
+}
+window.showAppVersion = version => {
+  byId('app-version').textContent = 'Version ' + version;
+};
+let refreshForUpdate = null;
+function renderUpdateStatus(message) {
+  const status = byId('update-status');
+  status.textContent = /https?:\/\//i.test(message) ? '' : message;
+  status.hidden = !status.textContent;
+}
+window.showUpdateStatus = (message, available) => {
+  renderUpdateStatus(message);
+  byId('install-update').hidden = !available;
+  if (!refreshForUpdate || message.endsWith('…')) return;
+  const refresh = refreshForUpdate;
+  refreshForUpdate = null;
+  if (available && /^Version [\d.]+ දැන් ලබාගන්න පුළුවන්\.$/.test(message) &&
+      performance.now() < refresh.deadline) {
+    refresh.sync.then(() => {
+      if (session && navigator.onLine && !document.hidden) updateAction('install-update');
+    });
+  }
+};
+window.refreshRequests = () => {
+  showConnection();
+  return syncRequests();
+};
+byId('refresh-app').onclick = () => {
+  const sync = window.refreshRequests();
+  if (!navigator.onLine) {
+    renderUpdateStatus('Offline · Internet ලැබුණාම නැවත Refresh කරන්න.');
+    return;
+  }
+  refreshForUpdate = {sync, deadline:performance.now() + 30000};
+  updateAction('refresh-app');
+};
+byId('update-settings').onclick = () => updateAction('update-settings');
+byId('install-update').onclick = () => updateAction('install-update');
+window.addEventListener('online', () => {
+  window.refreshRequests();
+  updateAction('refresh-app');
+});
+window.addEventListener('offline', () => {
+  showConnection();
+  renderDashboard();
+});
+setInterval(() => {
+  renderDashboard();
+  syncRequests();
+}, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) window.refreshRequests();
+});
+setInterval(() => updateAction("check-update"), 15 * 60 * 1000);
+if (!nativeShell) {
+  window.showAppVersion(webAppVersion + ' · Laptop');
+  for (const id of ['update-settings', 'install-update']) byId(id).hidden = true;
+}
+showConnection();
+openView(session ? 'work' : 'sign-in-panel');
+syncRequests();
+
+</script>
