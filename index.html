@@ -117,6 +117,13 @@ td:last-child,th:last-child{text-align:right}
 .spice-label canvas{display:block;width:min(100%,70mm);height:6.3mm;margin:0 auto .35mm;background:#fff}
 .spice-label figcaption{font:6.25pt/1.1 ui-monospace,monospace}
 .stock-scroll{overflow-x:auto}
+.cupboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.cup{border:1px solid #ccc;border-radius:10px;padding:8px 10px;background:#fff}
+.cup b{display:block;font-size:1.05em}.cup .left{font-size:1.5em;font-weight:800;margin:2px 0}
+.cup small{display:block;color:#555}
+.cup.low{border-color:#c77700;background:#fff6e5}.cup.out{border-color:#b3261e;background:#fdecea}
+.cup .tag{display:inline-block;font-size:.8em;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:3px}
+.cup.low .tag{background:#c77700;color:#fff}.cup.out .tag{background:#b3261e;color:#fff}.cup.ok .tag{background:#e3f1e5;color:#1e6b2d}
 .stock-sheet table{margin-top:10px}
 .stock-sheet td:first-child{min-width:8em;overflow-wrap:anywhere}
 @media screen{#sheet:has(.stock-sheet){display:none}}
@@ -268,7 +275,10 @@ td:last-child,th:last-child{text-align:right}
 </section>
 <section id="bakery-stock" hidden>
 <h2>උඩ බේකරි තොගය / Upper Bakery Stock</h2>
-<p>මේ device එකේ සුරකියි / Saved on this device</p>
+<p>Spices cupboard – හැම phone එකටම Sync වෙනවා / Shared with all phones after Sync. Production batch sheet එකක් save කළාම recipe එකට අනුව ඉබේම අඩු වෙනවා.</p>
+<h3>දැනට ඉතිරි / Cupboard now</h3>
+<p id="cupboard-status" role="status"></p>
+<div id="cupboard-cards" class="cupboard"></div>
 <form id="bakery-ingredient-form" class="password-panel">
 <h3>අලුත් අමුද්‍රව්‍යයක් / New ingredient</h3>
 <label>අමුද්‍රව්‍ය නම / Ingredient name <input id="bakery-ingredient-name" maxlength="100" required></label>
@@ -280,13 +290,20 @@ td:last-child,th:last-child{text-align:right}
 <label>අමුද්‍රව්‍යය / Ingredient <select id="bakery-stock-product" required></select></label>
 <label>ඒකකය / Stock unit <select id="bakery-stock-unit" required></select></label>
 <label>සටහන / Entry type
-<select id="bakery-stock-kind"><option value="in">Stock in / ලැබුණු තොග</option><option value="out">Stock out / භාවිත කළ තොග</option><option value="opening">Opening balance / ආරම්භක ඉතිරිය</option></select>
+<select id="bakery-stock-kind"><option value="in">Refill / Stock in – ලැබුණු තොග</option><option value="out">Stock out / භාවිත කළ තොග</option><option value="count">Stock count / ගණන් කළ ඉතිරිය</option><option value="opening">Opening balance / ආරම්භක ඉතිරිය</option></select>
 </label>
 <label>ප්‍රමාණය / Quantity <input id="bakery-stock-quantity" type="number" min="0" max="999999999" step="0.001" required></label>
+<label id="bakery-stock-batch-label">බැච් අංකය / Batch number (pack) <input id="bakery-stock-batch" maxlength="30" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
 <label>සටහනක් / Note <input id="bakery-stock-note" maxlength="100"></label>
 <div class="actions"><button id="save-bakery-stock">Save stock entry</button></div>
 </form>
 <p id="bakery-stock-status" role="status"></p>
+<form id="bakery-low-form" class="password-panel">
+<h3>අඩු මට්ටම / Low stock warning</h3>
+<label>අමුද්‍රව්‍යය / Ingredient <select id="bakery-low-product" required></select></label>
+<label>මෙයට වඩා අඩු වුණාම අනතුරු ඇඟවීම / Warn below <input id="bakery-low-amount" type="number" min="0" max="999999999" step="0.001" required></label>
+<div class="actions"><button>Save warning level</button></div>
+</form>
 <div class="actions password-tools"><button id="print-bakery-stock" type="button" class="secondary">Print ingredient stock sheet</button></div>
 <div id="bakery-stock-summary" class="stock-scroll"></div>
 <details id="bakery-stock-history"><summary>Stock history</summary><div id="bakery-stock-entries" class="stock-scroll"></div></details>
@@ -348,6 +365,8 @@ td:last-child,th:last-child{text-align:right}
 <section id="saved" hidden>
 <h2>Saved requests</h2>
 <label>Request <select id="history"></select></label>
+<p id="print-info" class="batch-label" hidden></p>
+<div class="actions"><button id="unprint-request" type="button" class="secondary" hidden>Pending ලැයිස්තුවට ආපහු / Move back to Pending</button></div>
 <details id="reset-panel" hidden>
 <summary>Master Reset</summary>
 <p>Cloud එකේ සහ sync කරන phones/tablets වල request history එක clear කරන්න.</p>
@@ -364,6 +383,7 @@ td:last-child,th:last-child{text-align:right}
 <p id="dashboard-status" role="status"></p>
 <p id="dashboard-sync-status" role="status"></p>
 <button id="dashboard-sync-now" type="button" class="secondary">Sync now</button>
+<div id="dashboard-cupboard"></div>
 <table id="dashboard-totals" hidden>
 <thead><tr><th scope="col">කෑම වර්ගය / Product</th><th scope="col">ඉල්ලූ ගණන / Requested qty</th></tr></thead>
 <tbody id="dashboard-products"></tbody>
@@ -450,7 +470,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.39';
+const webAppVersion = '1.0.41';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -576,6 +596,34 @@ function savedRequests() {
 const requests = savedRequests();
 const printedKey = 'monis-snacks-printed-requests';
 const printedRequests = new Set(JSON.parse(localStorage.getItem(printedKey) || '[]'));
+const printQueueKey = 'monis-snacks-print-queue';
+const printMetaKey = 'monis-snacks-print-meta';
+let printedMeta = {};
+try { printedMeta = JSON.parse(localStorage.getItem(printMetaKey) || '{}') || {}; } catch { printedMeta = {}; }
+const printHoldIds = new Set();
+function readPrintQueue() {
+  try { return JSON.parse(localStorage.getItem(printQueueKey) || '[]'); } catch { return []; }
+}
+function savePrintState() {
+  localStorage.setItem(printedKey, JSON.stringify([...printedRequests]));
+  localStorage.setItem(printMetaKey, JSON.stringify(printedMeta));
+}
+function setPrinted(ids, printed) {
+  const queue = readPrintQueue().filter(item => !ids.includes(item.id));
+  const at = new Date().toISOString();
+  for (const id of ids) {
+    if (printed) {
+      printedRequests.add(id);
+      printedMeta[id] = {by:loginUsername(), at};
+    } else {
+      printedRequests.delete(id);
+      delete printedMeta[id];
+    }
+    queue.push({id, printed, at});
+  }
+  localStorage.setItem(printQueueKey, JSON.stringify(queue.slice(-500)));
+  savePrintState();
+}
 let activeView;
 const previousViews = [];
 let pendingId = '';
@@ -617,7 +665,7 @@ function sourceMenu(value) {
   select.onchange = () => { select.className = select.value; };
   return select;
 }
-const ingredientUnits = ['g', 'kg', 'packs', 'pcs', 'ml', 'l', 'tin'];
+const ingredientUnits = ['g', 'kg', 'packs', 'pcs', 'ml', 'l', 'tin', 'boxes'];
 function unitMenu(value) {
   const select = element('select');
   const choices = value && !ingredientUnits.includes(value) ? [...ingredientUnits, value] : ingredientUnits;
@@ -1053,6 +1101,7 @@ function openView(id, remember = true) {
     previousViews.push(activeView);
     if (previousViews.length > 20) previousViews.shift();
   }
+  if (activeView !== id) printHoldIds.clear();
   activeView = id;
   for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
   for (const button of document.querySelectorAll('[data-view]')) {
@@ -1227,7 +1276,10 @@ byId('request').addEventListener('submit', async event => {
   showConnection();
   pendingId = request.id;
   renderRequests();
-  notify('Request saved. Stores copy එකට A4 print option එක තෝරන්න.');
+  const cupboard = deductProductionUse(request);
+  notify('Request saved. Stores copy එකට A4 print option එක තෝරන්න.' +
+    (cupboard.used.length ? ' Cupboard: ' + cupboard.used.join(', ') + '.' : '') +
+    (cupboard.skipped.length ? ' Not taken from cupboard: ' + cupboard.skipped.join(', ') + '.' : ''));
   syncRequests();
 });
 
@@ -1517,7 +1569,7 @@ function fitBatchSlots() {
 }
 
 function renderBatchQueue(request) {
-  const available = requests.filter(item => item.id !== request.id);
+  const available = history31().filter(item => item.id !== request.id && (!printedRequests.has(item.id) || additionalPrintIds.has(item.id)));
   const picker = byId('print-request-options');
   if (available.length) {
     picker.replaceChildren(...available.map(item => {
@@ -1544,7 +1596,7 @@ function show(request) {
   if (currentPrintRequest?.id !== request?.id) additionalPrintIds.clear();
   currentPrintRequest = request;
   batchPrintRequests = request ? [request, ...[...additionalPrintIds]
-    .map(id => requests.find(item => item.id === id)).filter(Boolean)] : [];
+    .map(id => history31().find(item => item.id === id)).filter(Boolean)] : [];
   const sheet = byId('sheet');
   sheet.replaceChildren();
   sheet.hidden = !request;
@@ -1552,7 +1604,7 @@ function show(request) {
   byId('print-actions').hidden = !request;
   const printable = !!request && batchPrintRequests.every(canPrint);
   byId('print').disabled = !printable;
-  byId('print-complete').hidden = activeView !== 'work' || !printable;
+  byId('print-complete').hidden = true;
   byId('print-expiry').hidden = !request || printable;
   byId('back-view').hidden = !session || (!previousViews.length && !request && activeView === 'work');
   const dates = byId('print-expiry-dates');
@@ -1600,7 +1652,7 @@ byId('print-request-options').onchange = event => {
   byId(input.id)?.focus({preventScroll:true});
 };
 byId('select-pending-for-print').onclick = () => {
-  for (const request of requests) {
+  for (const request of history31()) {
     if (request.id !== currentPrintRequest?.id && !printedRequests.has(request.id)) additionalPrintIds.add(request.id);
   }
   show(currentPrintRequest);
@@ -1814,7 +1866,9 @@ byId('print-bakery-labels').onclick = () => {
 
 const bakeryStockKey = 'monis-snacks-upper-bakery-stock';
 const stockNameKey = name => name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
-const stockKinds = {opening:'Opening balance',in:'Stock in',out:'Stock out'};
+const stockKinds = {opening:'Opening balance',in:'Refill / Stock in',out:'Stock out',use:'Production use',count:'Stock count'};
+const stockAfter = (before, kind, amount) => kind === 'count' ? amount : before + (['out','use'].includes(kind) ? -amount : amount);
+const lkTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Colombo', hour:'2-digit', minute:'2-digit', hour12:false});
 const bakeryIngredientPresets = [
   ['පේස්ට්‍රි මාගරින්', 'Pastry Margarine', 'පේස්ට්‍රි මගරින්'],
   ['බී හයිව් මාගරින්', 'Beehive Margarine', 'Bee Hive Margarine', 'බීහයිව් මාගරින්'],
@@ -1915,13 +1969,62 @@ function renderBakeryStock() {
   ingredient.value = [...ingredient.options].some(option => option.value === previous) ? previous : '';
   renderBakeryStockEntry(stock);
   const history = stock.entries.slice().reverse().map(entry => [
-    entry.date, stock.ingredients[entry.key]?.name || entry.key, stockKinds[entry.kind],
-    number.format(entry.amount / 1000) + ' ' + stock.ingredients[entry.key]?.unit,
-    number.format(entry.balance / 1000), entry.by, entry.note
+    entryWhen(entry), stock.ingredients[entry.key]?.name || entry.key, stockKinds[entry.kind] || entry.kind,
+    (entry.kind === 'count' ? '= ' : ['out','use'].includes(entry.kind) ? '− ' : '+ ') +
+      number.format(entry.amount / 1000) + ' ' + (stock.ingredients[entry.key]?.unit || ''),
+    number.format(entry.balance / 1000), entry.batch || '', entry.by || '', entry.note || ''
   ]);
   byId('bakery-stock-entries').replaceChildren(stockTable(
-    ['Date','Ingredient','Entry','Qty','Balance','Entered by','Note'],history));
+    ['Date & time','Ingredient','Entry','Qty','Balance','Batch','Entered by','Note'],history));
+  renderCupboard(stock);
+  const low = byId('bakery-low-product'), lowPrev = low.value;
+  low.replaceChildren(new Option('තෝරන්න / Select', ''),
+    ...Object.entries(stock.ingredients).map(([key, item]) => new Option(item.name + ' (' + item.unit + ')', key)));
+  low.value = [...low.options].some(o => o.value === lowPrev) ? lowPrev : '';
   renderBakeryStockSheet();
+}
+
+function entryWhen(entry) {
+  if (entry.at) return entry.at;
+  return (entry.date || '') + (entry.time ? ' ' + entry.time : '') + (entry.unsent ? ' · not synced' : '');
+}
+
+function cupboardRows(stock = readBakeryStock()) {
+  const latest = new Map();
+  for (const entry of stock.entries) latest.set(entry.key, entry);
+  return Object.entries(stock.ingredients).map(([key, item]) => {
+    const last = latest.get(key);
+    const left = last ? last.balance : null;
+    const low = Number.isSafeInteger(item.low) ? item.low : null;
+    const state = left === null ? 'none' : left <= 0 ? 'out' : low !== null && left <= low ? 'low' : 'ok';
+    return {key, item, left, low, state, last};
+  }).sort((a, b) => ({out:0, low:1, ok:2, none:3}[a.state] - {out:0, low:1, ok:2, none:3}[b.state]) ||
+    a.item.name.localeCompare(b.item.name));
+}
+
+function cupboardCard(row) {
+  const card = element('div');
+  card.className = 'cup ' + row.state;
+  card.append(element('b', row.item.name));
+  const left = element('div', row.left === null ? '—' : number.format(row.left / 1000) + ' ' + row.item.unit);
+  left.className = 'left';
+  card.append(left);
+  const tag = element('span', {out: row.left < 0 ? 'Count needed / ගණන් කරන්න' : 'Out / ඉවරයි', low: 'Low / අඩුයි',
+    ok: 'OK', none: 'No entries yet'}[row.state]);
+  tag.className = 'tag';
+  card.append(tag);
+  if (row.low !== null) card.append(element('small', 'Warn below ' + number.format(row.low / 1000) + ' ' + row.item.unit));
+  if (row.last) card.append(element('small', 'Last: ' + (stockKinds[row.last.kind] || '') + ' · ' + entryWhen(row.last) +
+    (row.last.by ? ' · ' + row.last.by : '')));
+  return card;
+}
+
+function renderCupboard(stock = readBakeryStock()) {
+  const rows = cupboardRows(stock);
+  byId('cupboard-cards').replaceChildren(...rows.map(cupboardCard));
+  const bad = rows.filter(row => ['low', 'out'].includes(row.state));
+  byId('cupboard-status').textContent = !rows.length ? 'තවම අමුද්‍රව්‍ය නැහැ. පහළින් එකතු කරන්න. / No ingredients yet.' :
+    bad.length ? bad.length + ' item(s) low or out – refill කරන්න.' : 'All items OK.';
 }
 
 function renderBakeryStockEntry(stock = readBakeryStock()) {
@@ -1929,12 +2032,16 @@ function renderBakeryStockEntry(stock = readBakeryStock()) {
   const item = bakeryIngredientsForStock(stock).find(ingredient => ingredient.key === key);
   const fixed = Object.hasOwn(stock.ingredients,key) ? stock.ingredients[key] : null;
   const unit = byId('bakery-stock-unit');
-  fillStockUnit(unit, fixed?.unit || item?.unit);
+  // keep the unit the person already chose for this item when the screen redraws after a sync
+  const chosen = unit.dataset.key === key && !fixed ? unit.value : '';
+  fillStockUnit(unit, fixed?.unit || chosen || item?.unit);
+  unit.dataset.key = key;
   unit.disabled = !!fixed;
   const kind = byId('bakery-stock-kind');
   const opening = kind.querySelector('[value="opening"]');
   opening.disabled = stock.entries.some(entry => entry.key === key);
   if (opening.disabled && kind.value === 'opening') kind.value = 'in';
+  byId('bakery-stock-batch-label').hidden = kind.value !== 'in';
   byId('save-bakery-stock').disabled = !item;
 }
 
@@ -1986,6 +2093,7 @@ function renderBakeryStockSheet() {
 
 fillStockUnit(byId('bakery-ingredient-unit'));
 byId('bakery-stock-product').onchange = () => renderBakeryStockEntry();
+byId('bakery-stock-kind').onchange = () => { byId('bakery-stock-batch-label').hidden = byId('bakery-stock-kind').value !== 'in'; };
 
 function saveBakeryStock(stock, message) {
   const status = byId('bakery-stock-status');
@@ -2040,19 +2148,77 @@ byId('bakery-stock-form').onsubmit = event => {
     return;
   }
   const before = prior?.balance || 0;
-  const balance = before + (kind === 'out' ? -amount : amount);
-  if (balance < 0 || !Number.isSafeInteger(balance)) {
+  const balance = stockAfter(before, kind, amount);
+  if ((kind === 'out' && balance < 0) || !Number.isSafeInteger(balance)) {
     byId('bakery-stock-status').textContent = 'ඉතිරි තොගය ඉක්මවා යන ප්‍රමාණයක් save කරන්න බැහැ.';
     return;
   }
+  const batch = kind === 'in' ? byId('bakery-stock-batch').value.trim().toUpperCase().slice(0, 30) : '';
   if (!fixed) stock.ingredients = {...stock.ingredients,[key]:{name:item.name,unit}};
-  stock.entries.push({syncId:uid31(),unsent:true,key,kind,amount,before,balance,date:businessDayFormat.format(new Date()),
-    by:loginUsername() || '',note:byId('bakery-stock-note').value.trim()});
-  if (!saveBakeryStock(stock,item.name + ' · ' + stockKinds[kind] + ' saved.')) return;
+  const now = new Date();
+  stock.entries.push({syncId:uid31(),unsent:true,key,kind,amount,before,balance,date:businessDayFormat.format(now),
+    time:lkTime.format(now),by:loginUsername() || '',note:byId('bakery-stock-note').value.trim(),...(batch ? {batch} : {})});
+  if (!saveBakeryStock(stock,item.name + ' · ' + stockKinds[kind] + ' saved. Sync වුණාම අනිත් phones වලට පේනවා.')) return;
   qty.value = '';
   byId('bakery-stock-note').value = '';
+  byId('bakery-stock-batch').value = '';
+  syncRequests();
   renderBakeryStock();
 };
+
+byId('bakery-low-form').onsubmit = event => {
+  event.preventDefault();
+  const stock = readBakeryStock();
+  const key = byId('bakery-low-product').value;
+  const low = Math.round(byId('bakery-low-amount').valueAsNumber * 1000);
+  if (!Object.hasOwn(stock.ingredients, key) || !Number.isSafeInteger(low) || low < 0) {
+    byId('bakery-stock-status').textContent = 'Ingredient සහ ප්‍රමාණය පරීක්ෂා කරන්න.';
+    return;
+  }
+  stock.ingredients = {...stock.ingredients, [key]:{...stock.ingredients[key], low}};
+  if (!saveBakeryStock(stock, stock.ingredients[key].name + ': warning below ' + number.format(low / 1000) + ' ' +
+    stock.ingredients[key].unit + ' saved.')) return;
+  event.target.reset();
+  renderBakeryStock();
+  syncRequests();
+};
+
+// Production batch sheet saved -> take the recipe amounts of Upper Bakery items out of the cupboard
+const unitFactor = {g:['g',1], kg:['g',1000], ml:['ml',1], l:['ml',1000]};
+function convertAmount(amount, from, to) {
+  if (from === to) return amount;
+  const a = unitFactor[from], b = unitFactor[to];
+  return a && b && a[0] === b[0] ? amount * a[1] / b[1] : null;
+}
+function deductProductionUse(request) {
+  const stock = readBakeryStock();
+  const tracked = Object.entries(stock.ingredients);
+  const used = [], skipped = [];
+  const now = new Date(Date.parse(request.createdAt) || Date.now());
+  for (const product of request.products) {
+    for (const line of product.lines || []) {
+      if (line.source !== 'bakery' || !(line.amount > 0)) continue;
+      const preset = bakeryPresetForName(line.name);
+      const match = tracked.find(([key, item]) => key === stockNameKey(line.name) ||
+        (preset && bakeryPresetForName(item.name) === preset));
+      if (!match) { skipped.push(line.name + ' (not in the cupboard list)'); continue; }
+      const [key, item] = match;
+      const qty = convertAmount(line.amount, String(line.unit || '').trim().toLowerCase(), item.unit);
+      if (qty === null) { skipped.push(line.name + ' (' + line.unit + ' → ' + item.unit + ')'); continue; }
+      const amount = Math.round(qty * 1000);
+      if (!Number.isSafeInteger(amount) || amount <= 0) continue;
+      const before = stock.entries.findLast(entry => entry.key === key)?.balance || 0;
+      const balance = stockAfter(before, 'use', amount);
+      stock.entries.push({syncId:uid31(), unsent:true, key, kind:'use', amount, before, balance,
+        date:request.date || businessDayFormat.format(now), time:lkTime.format(now), by:request.enteredBy || loginUsername() || '',
+        note:product.name + ' × ' + product.quantity + ' · batch ' + product.batchNumber + (line.lotNumber ? ' · lot ' + line.lotNumber : ''),
+        request:request.id, product:product.name, productBatch:product.batchNumber});
+      used.push(item.name + ' −' + number.format(qty) + ' ' + item.unit);
+    }
+  }
+  if (used.length && !saveBakeryStock(stock, '')) return {used:[], skipped};
+  return {used, skipped};
+}
 
 byId('print-bakery-stock').onclick = () => {
   if (activeView === 'bakery-stock') openPrintView();
@@ -2070,17 +2236,24 @@ function requestOptions(select, list, selected, placeholder, showPrintedStatus =
   return select.value;
 }
 function renderRequests() {
-  const pending = requests.filter(request => !printedRequests.has(request.id));
+  const pending = history31().filter(request => !printedRequests.has(request.id) || printHoldIds.has(request.id));
   pendingId = requestOptions(byId('pending'), pending, pendingId,
     pending.length ? 'Select pending request' : 'No pending requests');
   historyId = requestOptions(byId('history'), history31(), historyId,
     history31().length ? 'Select saved request' : 'No saved requests', true);
   const selected = activeView === 'work' ? pendingId : activeView === 'saved' ? historyId : '';
+  const historyPrinted = activeView === 'saved' && historyId && printedRequests.has(historyId);
+  const meta = historyPrinted ? printedMeta[historyId] : null;
+  byId('print-info').hidden = !historyPrinted;
+  byId('print-info').textContent = historyPrinted ? 'Printed' + (meta?.by ? ' · ' + meta.by : '') +
+    (meta?.at ? ' · ' + dashboardTime.format(new Date(meta.at)) : '') : '';
+  byId('unprint-request').hidden = !historyPrinted;
   show(history31().find(request => request.id === selected));
   if (activeView === 'bakery-labels') renderBakeryLabels();
   if (activeView === 'bakery-stock') renderBakeryStockSheet();
 }
 byId('pending').onchange = () => {
+  printHoldIds.clear();
   pendingId = byId('pending').value;
   renderRequests();
 };
@@ -2092,7 +2265,46 @@ function printSelectedRequest() {
   if (!batchPrintRequests.length || !batchPrintRequests.every(canPrint)) return;
   updatePrintedStamps();
   fitBatchSlots();
+  if (activeView === 'work') {
+    const ids = batchPrintRequests.map(request => request.id);
+    for (const id of ids) printHoldIds.add(id);
+    try { setPrinted(ids, true); }
+    catch { notify('Print status එක save කරන්න බැරි වුණා. Requests Pending ලැයිස්තුවේ තියෙනවා.'); }
+  }
   openPrintView();
+  if (activeView === 'work') {
+    notify('Printed · ' + batchPrintRequests.length + ' request(s) History එකට ගියා. Pending ලැයිස්තුව ඊළඟ පාර open කරනකොට update වෙනවා.');
+    syncRequests();
+  }
+}
+byId('unprint-request').onclick = () => {
+  if (activeView !== 'saved' || !historyId || !printedRequests.has(historyId)) return;
+  try { setPrinted([historyId], false); }
+  catch { return notify('Print status එක save කරන්න බැරි වුණා.'); }
+  renderRequests();
+  notify('Request එක ආපහු Pending ලැයිස්තුවට දැම්මා.');
+  syncRequests();
+};
+async function syncPrintMarks(active) {
+  const queue = readPrintQueue();
+  const result = await syncFetch('/rest/v1/rpc/snacks_print_marks', {changes:queue.slice(0, 200)}, active.access_token);
+  if (!result || typeof result.marks !== 'object' || Array.isArray(result.marks)) throw new Error('Invalid print marks');
+  const sent = new Set(queue.slice(0, 200).map(item => item.id + '|' + item.at));
+  const left = readPrintQueue().filter(item => !sent.has(item.id + '|' + item.at));
+  localStorage.setItem(printQueueKey, JSON.stringify(left));
+  const waiting = new Set(left.map(item => item.id));
+  for (const [id, mark] of Object.entries(result.marks)) {
+    if (waiting.has(id)) continue;
+    if (mark.printed) {
+      printedRequests.add(id);
+      printedMeta[id] = {by:mark.by || '', at:mark.at || ''};
+    } else {
+      printedRequests.delete(id);
+      delete printedMeta[id];
+    }
+  }
+  savePrintState();
+  renderRequests();
 }
 byId('print').onclick = printSelectedRequest;
 byId('print-complete').onclick = () => {
@@ -2132,14 +2344,15 @@ function replay31(events) {
       ingredients.set(k,e.item);
     } else {
       const {kind,amount} = e.entry;
-      if (!ingredients.has(k) || !['opening','in','out'].includes(kind) ||
+      if (!ingredients.has(k) || !Object.hasOwn(stockKinds,kind) ||
           !Number.isSafeInteger(amount) || amount < 0 || (kind==='opening' && balances.has(k)))
         throw Error('Stock conflict');
       const before = balances.get(k) || 0;
-      const balance = before + (kind==='out' ? -amount : amount);
-      if (!Number.isSafeInteger(balance) || balance < 0) throw Error('Stock balance conflict');
+      const balance = stockAfter(before, kind, amount);
+      if (!Number.isSafeInteger(balance) || (kind==='out' && balance < 0)) throw Error('Stock balance conflict');
       balances.set(k,balance);
-      entries.push({...e.entry,key:k,before,balance,syncId:e.id});
+      entries.push({...e.entry,key:k,before,balance,syncId:e.id,
+        ...(typeof e._at === 'string' ? {at:e._at} : {}), ...(typeof e._by === 'string' && e._by ? {by:e._by} : {})});
     }
   }
   return {names,stock:{ingredients:Object.fromEntries(ingredients),entries}};
@@ -2155,7 +2368,7 @@ async function syncShared31(active) {
       batch.push({type:'staff',key,present:current.includes(key),id:uid31()});
   }
   for(const [key,item] of Object.entries(stock.ingredients)) {
-    if(previous.items[key]?.unit!==item.unit || previous.items[key]?.name!==item.name)
+    if(JSON.stringify(previous.items[key]||null)!==JSON.stringify(item))
       batch.push({type:'ingredient',key,item,id:uid31()});
   }
   localStorage.setItem(journalKey, JSON.stringify({names:current,items:stock.ingredients,pending:batch}));
@@ -2228,7 +2441,15 @@ function renderDashboard() {
   entries.replaceChildren();
   table.hidden = details.hidden = true;
   status.textContent = '';
+  byId('dashboard-cupboard').replaceChildren();
   if (syncRole !== 'admin' || activeView !== 'dashboard') return;
+  const cupRows = cupboardRows().filter(row => ['low', 'out'].includes(row.state));
+  if (cupRows.length) {
+    const box = element('div');
+    box.className = 'cupboard';
+    box.append(...cupRows.map(cupboardCard));
+    byId('dashboard-cupboard').append(element('h3', 'Spices cupboard – low / අඩු අමුද්‍රව්‍ය'), box);
+  }
 
   const today = businessDayFormat.format(new Date());
   if (dashboardDay !== today) {
@@ -2725,6 +2946,8 @@ async function runSyncRequests() {
         }
       }
     }
+    try { await syncPrintMarks(session); }
+    catch (error) { syncFailed = true; }
     try { await syncShared31(session); }
     catch(error){syncFailed=true;notify('Shared sync incomplete. Local data retained. '+error.message);}
   } catch (error) {
