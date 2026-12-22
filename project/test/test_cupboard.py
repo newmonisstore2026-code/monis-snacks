@@ -30,7 +30,7 @@ def rpc31(uid, batch):
 
 def fresh():
     subprocess.run(['psql', '-h', '/tmp/pg', '-p', '54329', '-U', 'postgres', '-qc', 'drop database if exists snacks_test', '-c', 'create database snacks_test'], check=True)
-    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql'):
+    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql'):
         subprocess.run(PG + ['-f', os.path.join(HERE, f)], check=True, capture_output=True)
     sql(f"insert into auth.users(id) values ('{ADMIN}'),('{STAFF}');"
         f"insert into snacks_private.sync_members values ('{ADMIN}','admin','thilina'),('{STAFF}','staff','maheesha');")
@@ -97,6 +97,9 @@ async def phone(browser, uid, username, port):
             data = {'status': 'ok', 'revision': 1, 'recipes': None}
         elif path == '/rest/v1/rpc/snacks_batch_numbers_taken':
             data = []
+        elif path == '/rest/v1/rpc/snacks_daily_production':
+            try: data = json.loads(sql("select public.snacks_daily_production($j$" + body['day'] + "$j$::date, $j$" + json.dumps(body['changes']) + "$j$::jsonb)", uid))
+            except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
         elif path == '/rest/v1/rpc/snacks_print_marks':
             data = {'marks': {}}
         else:

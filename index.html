@@ -117,6 +117,26 @@ td:last-child,th:last-child{text-align:right}
 .spice-label canvas{display:block;width:min(100%,70mm);height:6.3mm;margin:0 auto .35mm;background:#fff}
 .spice-label figcaption{font:6.25pt/1.1 ui-monospace,monospace}
 .stock-scroll{overflow-x:auto}
+.daily-chart{display:grid;gap:6px;margin:12px 0}
+.daily-bar{display:grid;grid-template-columns:minmax(80px,30%) 1fr;align-items:center;gap:8px;font-size:.95em}
+.daily-bar span.bar{display:block;height:22px;border-radius:5px;background:#7a2430;color:#fff;font-weight:700;padding:0 6px;line-height:22px;min-width:2.2em;white-space:nowrap}
+#daily-table td.num,#daily-table th.num{text-align:right}
+#daily-table tr.edited td{background:#fff6e5}
+#daily-table small{display:block;color:#6b4b00}
+@media (max-width:640px){
+ #daily-table thead{display:none}
+ #daily-table,#daily-table tbody,#daily-table tfoot,#daily-table tr,#daily-table td,#daily-table th{display:block;width:auto}
+ #daily-table tbody tr{border:1px solid #ccc;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
+ #daily-table tbody tr.edited{background:#fff6e5;border-color:#c77700}
+ #daily-table tbody tr.edited td{background:none}
+ #daily-table td{border:0;padding:2px 0;text-align:left!important}
+ #daily-table td[data-label]::before{content:attr(data-label) ": ";font-weight:600;color:#555}
+ #daily-table td.prod{font-size:1.15em;font-weight:800}
+ #daily-table td.act button{margin-top:6px}
+ #daily-table tfoot tr{font-weight:800;font-size:1.1em;display:flex;gap:8px}
+}
+.daily-sheet table{width:100%;border-collapse:collapse}.daily-sheet td,.daily-sheet th{text-align:left!important}.daily-sheet td,.daily-sheet th{border:1px solid #555;padding:3px 5px;font-size:9pt}
+.daily-sheet .sign{display:flex;gap:40px;margin-top:28px}.daily-sheet .sign div{flex:1;border-top:1px solid #000;padding-top:3px;font-size:9pt}
 .cupboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
 .cup{border:1px solid #ccc;border-radius:10px;padding:8px 10px;background:#fff}
 .cup b{display:block;font-size:1.05em}.cup .left{font-size:1.5em;font-weight:800;margin:2px 0}
@@ -248,6 +268,7 @@ td:last-child,th:last-child{text-align:right}
 <button class="secondary" type="button" data-view="presets">Recipes</button>
 <button class="secondary" type="button" data-view="bakery-labels">Upper Bakery Labels</button>
 <button class="secondary" type="button" data-view="bakery-stock">Upper Bakery Stock</button>
+<button class="secondary" type="button" data-view="daily-production">Daily Production</button>
 <button class="secondary" type="button" data-view="saved">History</button>
 <button class="secondary" type="button" data-view="staff-directory">Staff</button>
 <button class="secondary" type="button" data-view="sync-panel">Sync</button>
@@ -307,6 +328,27 @@ td:last-child,th:last-child{text-align:right}
 <div class="actions password-tools"><button id="print-bakery-stock" type="button" class="secondary">Print ingredient stock sheet</button></div>
 <div id="bakery-stock-summary" class="stock-scroll"></div>
 <details id="bakery-stock-history"><summary>Stock history</summary><div id="bakery-stock-entries" class="stock-scroll"></div></details>
+</section>
+<section id="daily-production" hidden>
+<h2>දෛනික නිෂ්පාදනය / Daily Production</h2>
+<p>Batch sheets වලින් ඉබේම එනවා. වැරදි නම් Edit කරන්න – හැම phone එකටම පේනවා. / Filled from the batch sheets; corrections are shared.</p>
+<div class="actions">
+<label>නිෂ්පාදන දිනය / Production date <input id="daily-date" type="date"></label>
+<button id="daily-refresh" type="button" class="secondary">Refresh</button>
+<button id="daily-print" type="button">Print A4</button>
+</div>
+<p id="daily-status" role="status"></p>
+<div id="daily-chart" class="daily-chart"></div>
+<div class="stock-scroll"><table id="daily-table"></table></div>
+<form id="daily-edit" class="password-panel" hidden>
+<h3 id="daily-edit-title">Edit</h3>
+<label>ප්‍රමාණය / Quantity <input id="daily-edit-qty" type="number" min="0" max="100000" step="1" inputmode="numeric" required></label>
+<label>නිෂ්පාදිත දිනය / Manufacture date (MFD) <input id="daily-edit-mfd" type="date" required></label>
+<label>කල් ඉකුත් වීමේ දිනය / Expiry date (EXP) <input id="daily-edit-exp" type="date"></label>
+<label>හැදුවේ / Made by <input id="daily-edit-staff" maxlength="200" autocomplete="off"></label>
+<label>හේතුව / Reason for change <input id="daily-edit-note" maxlength="200" autocomplete="off" placeholder="e.g. 3 broken"></label>
+<div class="actions"><button>Save change</button><button id="daily-edit-cancel" type="button" class="secondary">Cancel</button></div>
+</form>
 </section>
 <section id="work" hidden>
 <form id="request">
@@ -470,7 +512,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.41';
+const webAppVersion = '1.0.42';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -1103,7 +1145,7 @@ function openView(id, remember = true) {
   }
   if (activeView !== id) printHoldIds.clear();
   activeView = id;
-  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
+  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'daily-production', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
   for (const button of document.querySelectorAll('[data-view]')) {
     button.setAttribute('aria-current', button.dataset.view === id ? 'page' : 'false');
   }
@@ -1113,6 +1155,7 @@ function openView(id, remember = true) {
     syncRequests();
   }
   if (id === 'user-accounts') refreshStaffLogins();
+  if (id === 'daily-production') { renderDaily(); syncDaily(); }
   if (id === 'bakery-labels') refreshBakeryLabelControls();
   if (id === 'presets') refreshIngredientChoices();
   if (id === 'bakery-stock') renderBakeryStock();
@@ -2183,6 +2226,149 @@ byId('bakery-low-form').onsubmit = event => {
   syncRequests();
 };
 
+// ---------- Daily Production: one row per product of every batch sheet of the day, shared corrections
+const dailyQueueKey = 'monis-snacks-daily-edits';
+const dailyCacheKey = 'monis-snacks-daily-cache';
+let dailyServer = JSON.parse(localStorage.getItem(dailyCacheKey) || '{}');
+let dailyEditing = null, dailySyncing = false;
+const todayLk = () => businessDayFormat.format(new Date());
+function dailyQueue() { return JSON.parse(localStorage.getItem(dailyQueueKey) || '[]'); }
+function dailyDay() { const d = byId('daily-date'); if (!d.value) d.value = todayLk(); return d.value; }
+function dailyRows(day = dailyDay()) {
+  const server = dailyServer.day === day ? dailyServer : {requests:[], edits:{}};
+  const reqs = [...new Map([...server.requests, ...history31()].filter(r => r && r.date === day).map(r => [r.id, r])).values()]
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const pending = new Map(dailyQueue().map(c => [c.key, c]));
+  const rows = [];
+  for (const r of reqs) for (const p of r.products || []) {
+    const key = r.id + '#' + p.batchNumber;
+    const base = {quantity:p.quantity, mfd:r.date, exp:p.expiryDate || '', staff:[].concat(r.staff || []).join(', ')};
+    const edit = pending.get(key) || server.edits?.[key] || null;
+    rows.push({key, product:p.name, batch:p.batchNumber, enteredBy:r.enteredBy || '', base,
+      now:edit ? {quantity:edit.quantity, mfd:edit.mfd, exp:edit.exp || '', staff:edit.staff} : base,
+      edit, unsynced:pending.has(key)});
+  }
+  return rows;
+}
+function renderDaily() {
+  if (activeView !== 'daily-production') return;
+  const day = dailyDay(), rows = dailyRows(day);
+  const totals = new Map();
+  for (const row of rows) totals.set(row.product, (totals.get(row.product) || 0) + Number(row.now.quantity || 0));
+  const max = Math.max(1, ...totals.values());
+  byId('daily-chart').replaceChildren(...[...totals].map(([name, qty]) => {
+    const line = element('div'); line.className = 'daily-bar';
+    const bar = element('span', number.format(qty)); bar.className = 'bar'; bar.style.width = Math.max(8, qty / max * 100) + '%';
+    const holder = element('div'); holder.append(bar);
+    line.append(element('b', name), holder); return line; }));
+  const table = byId('daily-table');
+  const head = element('thead'), hr = element('tr');
+  for (const h of ['Product / කෑම', 'Qty / ගණන', 'Batch No', 'MFD', 'EXP', 'Made by / හැදුවේ', 'Entered by', '']) {
+    const th = element('th', h); if (h.startsWith('Qty')) th.className = 'num'; hr.append(th); }
+  head.append(hr);
+  const body = element('tbody');
+  for (const row of rows) {
+    const tr = element('tr'); if (row.edit) tr.className = 'edited';
+    const qty = element('td', number.format(row.now.quantity)); qty.className = 'num';
+    if (row.edit && Number(row.edit.quantity) !== Number(row.base.quantity)) qty.append(element('small', 'was ' + row.base.quantity));
+    const by = element('td', row.enteredBy);
+    if (row.edit) by.append(element('small', (row.unsynced ? 'Edited · not synced' : 'Edited ' + (row.edit._at || '') + ' · ' + (row.edit._by || '')) +
+      (row.edit.note ? ' · ' + row.edit.note : '')));
+    const edit = element('button', 'Edit'); edit.type = 'button'; edit.className = 'secondary';
+    edit.onclick = () => openDailyEdit(row);
+    const td = element('td'); td.append(edit);
+    const cell = (text, label) => { const c = element('td', text); if (label) c.dataset.label = label; return c; };
+    const prod = cell(row.product); prod.className = 'prod';
+    qty.dataset.label = 'Qty / ගණන'; by.dataset.label = 'Entered by'; td.className = 'act';
+    tr.append(prod, qty, cell(row.batch, 'Batch No'), cell(row.now.mfd, 'MFD'), cell(row.now.exp || '—', 'EXP'),
+      cell(row.now.staff || '—', 'Made by / හැදුවේ'), by, td);
+    body.append(tr);
+  }
+  const total = [...totals.values()].reduce((a, b) => a + b, 0);
+  const foot = element('tfoot'), fr = element('tr'), ft = element('td', number.format(total)); ft.className = 'num';
+  fr.append(element('th', 'Total / මුළු'), ft); foot.append(fr);
+  table.replaceChildren(head, body, foot);
+  table.hidden = !rows.length;
+  byId('daily-status').textContent = rows.length ? rows.length + ' batch(es) · ' + number.format(total) + ' pcs' +
+    (dailyQueue().length ? ' · ' + dailyQueue().length + ' change(s) waiting to sync' : '') :
+    'මේ දවසට batch sheets නැහැ. / No batch sheets for this day.';
+  renderDailySheet();
+}
+function openDailyEdit(row) {
+  dailyEditing = row;
+  byId('daily-edit').hidden = false;
+  byId('daily-edit-title').textContent = 'Edit · ' + row.product + ' · ' + row.batch;
+  byId('daily-edit-qty').value = row.now.quantity;
+  byId('daily-edit-mfd').value = row.now.mfd;
+  byId('daily-edit-exp').value = row.now.exp || '';
+  byId('daily-edit-staff').value = row.now.staff || '';
+  byId('daily-edit-note').value = '';
+  byId('daily-edit-qty').focus();
+}
+byId('daily-edit-cancel').onclick = () => { dailyEditing = null; byId('daily-edit').hidden = true; };
+byId('daily-edit').onsubmit = event => {
+  event.preventDefault();
+  if (!dailyEditing) return;
+  const quantity = byId('daily-edit-qty').valueAsNumber, mfd = byId('daily-edit-mfd').value, exp = byId('daily-edit-exp').value;
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 100000 || !mfd) { notify('ගණන සහ MFD පරීක්ෂා කරන්න. / Check quantity and MFD.'); return; }
+  if (exp && exp < mfd) { notify('EXP එක MFD එකට පස්සේ වෙන්න ඕනේ. / Expiry must be after manufacture.'); return; }
+  const change = {id:uid31(), key:dailyEditing.key, quantity, mfd, exp, staff:byId('daily-edit-staff').value.trim(),
+    note:byId('daily-edit-note').value.trim(), by:loginUsername() || ''};
+  localStorage.setItem(dailyQueueKey, JSON.stringify([...dailyQueue().filter(c => c.key !== change.key), change]));
+  notify(dailyEditing.product + ' ' + dailyEditing.batch + ' updated. Sync වුණාම අනිත් phones වලට පේනවා.');
+  dailyEditing = null; byId('daily-edit').hidden = true;
+  renderDaily(); syncDaily();
+};
+// Daily production syncs as part of the normal Sync (fresh sign-in token, one at a time).
+function syncDaily() {
+  if (!session || !navigator.onLine) { renderDaily(); return Promise.resolve(); }
+  return syncRequests();
+}
+async function postDaily(active) {
+  if (!active || dailySyncing) return;
+  if (activeView !== 'daily-production' && !dailyQueue().length) return;
+  dailySyncing = true;
+  const day = dailyDay(), queue = dailyQueue().slice(0, 100);
+  try {
+    const result = await syncFetch('/rest/v1/rpc/snacks_daily_production',
+      {day, changes:queue.map(({by, ...c}) => c)}, active.access_token);
+    if (!result || !Array.isArray(result.requests) || typeof result.edits !== 'object') throw Error('Invalid daily production');
+    const sent = new Set(queue.map(c => c.id));
+    localStorage.setItem(dailyQueueKey, JSON.stringify(dailyQueue().filter(c => !sent.has(c.id))));
+    dailyServer = {day, requests:result.requests, edits:result.edits};
+    localStorage.setItem(dailyCacheKey, JSON.stringify(dailyServer));
+  } catch (error) {
+    dailySyncing = false;
+    throw error;
+  }
+  dailySyncing = false;
+  if (!document.activeElement.closest('#daily-edit')) renderDaily();
+}
+function renderDailySheet() {
+  if (activeView !== 'daily-production') return;
+  const day = dailyDay(), rows = dailyRows(day);
+  const print = element('div'); print.className = 'print-side daily-sheet';
+  const table = element('table'), head = element('tr');
+  for (const h of ['#', 'Product / කෑම', 'Qty', 'Batch No', 'MFD', 'EXP', 'Made by / හැදුවේ', 'Note']) head.append(element('th', h));
+  table.append(head);
+  let total = 0;
+  rows.forEach((row, i) => { total += Number(row.now.quantity || 0); const tr = element('tr');
+    for (const v of [i + 1, row.product, number.format(row.now.quantity), row.batch, row.now.mfd, row.now.exp || '—', row.now.staff || '—',
+      row.edit ? 'Edited' + (row.edit._by ? ' by ' + row.edit._by : '') + (row.edit.note ? ': ' + row.edit.note : '') : '']) tr.append(element('td', String(v)));
+    table.append(tr); });
+  const tr = element('tr'); tr.append(element('th', ''), element('th', 'Total / මුළු'), element('th', number.format(total)));
+  table.append(tr);
+  const sign = element('div'); sign.className = 'sign';
+  sign.append(element('div', 'Prepared by / සකස් කළේ'), element('div', 'Checked by / පරීක්ෂා කළේ'), element('div', 'Approved by / අනුමත කළේ'));
+  print.append(element('h2', 'New Monis Snacks · Daily Production / දෛනික නිෂ්පාදනය'),
+    element('p', 'Production date: ' + day + ' · Printed: ' + todayLk() + ' ' + lkTime.format(new Date())), table, sign);
+  byId('sheet').replaceChildren(print);
+  byId('sheet').hidden = false;
+}
+byId('daily-date').onchange = () => { renderDaily(); syncDaily(); };
+byId('daily-refresh').onclick = () => syncDaily();
+byId('daily-print').onclick = () => { if (activeView === 'daily-production') { renderDailySheet(); openPrintView(); } };
+
 // Production batch sheet saved -> take the recipe amounts of Upper Bakery items out of the cupboard
 const unitFactor = {g:['g',1], kg:['g',1000], ml:['ml',1], l:['ml',1000]};
 function convertAmount(amount, from, to) {
@@ -2251,6 +2437,7 @@ function renderRequests() {
   show(history31().find(request => request.id === selected));
   if (activeView === 'bakery-labels') renderBakeryLabels();
   if (activeView === 'bakery-stock') renderBakeryStockSheet();
+  if (activeView === 'daily-production') renderDailySheet();
 }
 byId('pending').onchange = () => {
   printHoldIds.clear();
@@ -2950,6 +3137,8 @@ async function runSyncRequests() {
     catch (error) { syncFailed = true; }
     try { await syncShared31(session); }
     catch(error){syncFailed=true;notify('Shared sync incomplete. Local data retained. '+error.message);}
+    try { await postDaily(session); }
+    catch(error){syncFailed=true; if(activeView==='daily-production') byId('daily-status').textContent='Daily production sync failed – changes are kept on this phone. '+(error.message||'');}
   } catch (error) {
     syncFailed = true;
     if (error.status === 401 || error.status === 403) {
