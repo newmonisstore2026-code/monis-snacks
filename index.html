@@ -118,6 +118,24 @@ td:last-child,th:last-child{text-align:right}
 .spice-label figcaption{font:6.25pt/1.1 ui-monospace,monospace}
 .stock-scroll{overflow-x:auto}
 .daily-chart{display:grid;gap:6px;margin:12px 0}
+#sr-items input{width:7em;min-height:38px}#sr-items td.num{text-align:right}
+#sr-items tr.changed td{background:#fff6e5}
+.sr-bill{border:1px solid #ccc;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
+.sr-bill b{font-size:1.1em}.sr-bill .actions{margin-top:6px}
+.sr-sheet table{width:100%;border-collapse:collapse}.sr-sheet td,.sr-sheet th{border:1px solid #555;padding:4px 6px;font-size:10pt;text-align:left!important}
+.sr-sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sr-sheet figure{margin:0;text-align:center}.sr-sheet canvas{width:62mm;height:16mm}
+.sr-sheet .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+.sr-sheet .sign div{border-top:1px solid #000;padding-top:4px;font-size:9pt}
+#log-table td{vertical-align:top}#log-table td:last-child{min-width:14em}
+@media (max-width:640px){
+ #log-table thead,#log-table tr:first-child th{display:none}
+ #log-table,#log-table tbody,#log-table tr,#log-table td{display:block;width:auto;min-width:0!important}
+ #log-table tbody tr{border:1px solid #ccc;border-radius:10px;padding:6px 10px;margin:6px 0;background:#fff}
+ #log-table td{border:0;padding:1px 0}
+ #log-table td{text-align:left!important}#log-table td.when{font-size:.85em;color:#555}#log-table td.what{font-weight:600}
+}
+.log-sheet table{width:100%;border-collapse:collapse}.log-sheet td,.log-sheet th{border:1px solid #555;padding:3px 5px;font-size:8.5pt;text-align:left!important;vertical-align:top}
 .daily-bar{display:grid;grid-template-columns:minmax(80px,30%) 1fr;align-items:center;gap:8px;font-size:.95em}
 .daily-bar span.bar{display:block;height:22px;border-radius:5px;background:#7a2430;color:#fff;font-weight:700;padding:0 6px;line-height:22px;min-width:2.2em;white-space:nowrap}
 #daily-table td.num,#daily-table th.num{text-align:right}
@@ -269,11 +287,13 @@ td:last-child,th:last-child{text-align:right}
 <button class="secondary" type="button" data-view="bakery-labels">Upper Bakery Labels</button>
 <button class="secondary" type="button" data-view="bakery-stock">Upper Bakery Stock</button>
 <button class="secondary" type="button" data-view="daily-production">Daily Production</button>
+<button class="secondary" type="button" data-view="store-request">Store Request</button>
 <button class="secondary" type="button" data-view="saved">History</button>
 <button class="secondary" type="button" data-view="staff-directory">Staff</button>
 <button class="secondary" type="button" data-view="sync-panel">Sync</button>
 <button class="secondary" type="button" id="accounts-tab" data-view="user-accounts" hidden>Users</button>
 <button class="secondary" type="button" id="dashboard-tab" data-view="dashboard" hidden>Dashboard</button>
+<button class="secondary" type="button" id="changelog-tab" data-view="change-log" hidden>Change Log</button>
 <button class="secondary" type="button" id="refresh-app">Refresh</button>
 <button class="secondary" type="button" id="nav-logout">Log out</button>
 </nav>
@@ -349,6 +369,47 @@ td:last-child,th:last-child{text-align:right}
 <label>හේතුව / Reason for change <input id="daily-edit-note" maxlength="200" autocomplete="off" placeholder="e.g. 3 broken"></label>
 <div class="actions"><button>Save change</button><button id="daily-edit-cancel" type="button" class="secondary">Cancel</button></div>
 </form>
+</section>
+<section id="store-request" hidden>
+<h2>Main Stores ඉල්ලීම / Request Ingredients from Main Stores</h2>
+<p>අද batch sheets වල recipes වලින් Main Stores ingredients ඉබේම එකතු වෙනවා. ප්‍රමාණ අඩු වැඩි කරන්න පුළුවන්.</p>
+<div class="actions">
+<label>දිනය / Date <input id="sr-date" type="date"></label>
+<button id="sr-new" type="button">New bill from batch sheets</button>
+<button id="sr-blank" type="button" class="secondary">Empty bill</button>
+</div>
+<p id="sr-status" role="status"></p>
+<form id="sr-form" class="password-panel" hidden>
+<h3 id="sr-title">New bill</h3>
+<p id="sr-from" class="small"></p>
+<div class="stock-scroll"><table id="sr-items"></table></div>
+<fieldset class="sr-add">
+<legend>Item එකක් එකතු කරන්න / Add item</legend>
+<label>නම / Name <input id="sr-add-name" maxlength="100" autocomplete="off" list="sr-names"></label>
+<datalist id="sr-names"></datalist>
+<label>ප්‍රමාණය / Qty <input id="sr-add-qty" type="number" min="0" step="0.001" inputmode="decimal"></label>
+<label>ඒකකය / Unit <select id="sr-add-unit"></select></label>
+<button id="sr-add" type="button" class="secondary">Add</button>
+</fieldset>
+<label>සටහන / Note <input id="sr-note" maxlength="300" autocomplete="off"></label>
+<p id="sr-confirm" role="status"></p>
+<div class="actions"><button id="sr-save">Save bill</button><button id="sr-cancel" type="button" class="secondary">Cancel</button></div>
+</form>
+<h3>බිල්පත් / Bills</h3>
+<div id="sr-bills"></div>
+</section>
+<section id="change-log" hidden>
+<h2>වෙනස්කම් ලොගය / Change Log</h2>
+<p>Recipes, store requests, cupboard, Daily Production, batch sheets, users – කවුද, මොකක්ද, කවදාද. (Admin only)</p>
+<div class="actions">
+<label>From <input id="log-from" type="date"></label>
+<label>To <input id="log-to" type="date"></label>
+<label>Type <select id="log-kind"><option value="">All</option><option value="recipe">Recipes</option><option value="store">Store requests</option><option value="cupboard">Cupboard</option><option value="daily">Daily Production</option><option value="batch">Batch sheets</option><option value="staff">Staff names</option><option value="user">Users</option><option value="reset">Master reset</option></select></label>
+<button id="log-refresh" type="button" class="secondary">Show</button>
+<button id="log-print" type="button">Print A4</button>
+</div>
+<p id="log-status" role="status"></p>
+<div class="stock-scroll"><table id="log-table"></table></div>
 </section>
 <section id="work" hidden>
 <form id="request">
@@ -512,7 +573,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.43';
+const webAppVersion = '1.0.44';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -1137,7 +1198,7 @@ addRow();
 
 function openView(id, remember = true) {
   if (!session) id = 'sign-in-panel';
-  if (['dashboard', 'user-accounts'].includes(id) && syncRole !== 'admin') return;
+  if (['dashboard', 'user-accounts', 'change-log'].includes(id) && syncRole !== 'admin') return;
   if (!session) previousViews.length = 0;
   if (remember && session && activeView && activeView !== id && activeView !== 'sign-in-panel') {
     previousViews.push(activeView);
@@ -1145,7 +1206,7 @@ function openView(id, remember = true) {
   }
   if (activeView !== id) printHoldIds.clear();
   activeView = id;
-  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'daily-production', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
+  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'daily-production', 'store-request', 'change-log', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
   for (const button of document.querySelectorAll('[data-view]')) {
     button.setAttribute('aria-current', button.dataset.view === id ? 'page' : 'false');
   }
@@ -1156,6 +1217,8 @@ function openView(id, remember = true) {
   }
   if (id === 'user-accounts') refreshStaffLogins();
   if (id === 'daily-production') { renderDaily(); syncDaily(); }
+  if (id === 'store-request') { renderStoreRequests(); syncDaily(); }
+  if (id === 'change-log') loadChangeLog();
   if (id === 'bakery-labels') refreshBakeryLabelControls();
   if (id === 'presets') refreshIngredientChoices();
   if (id === 'bakery-stock') renderBakeryStock();
@@ -1167,7 +1230,7 @@ byId('back-view').onclick = () => {
   else {
     let previous;
     do { previous = previousViews.pop(); }
-    while (syncRole !== 'admin' && ['dashboard', 'user-accounts'].includes(previous));
+    while (syncRole !== 'admin' && ['dashboard', 'user-accounts', 'change-log'].includes(previous));
     openView(previous || 'work', false);
     return;
   }
@@ -2349,9 +2412,9 @@ function syncDaily() {
 }
 async function postDaily(active) {
   if (!active || dailySyncing) return;
-  if (activeView !== 'daily-production' && !dailyQueue().length) return;
+  if (!['daily-production', 'store-request'].includes(activeView) && !dailyQueue().length) return;
   dailySyncing = true;
-  const day = dailyDay(), queue = dailyQueue().slice(0, 100);
+  const day = activeView === 'store-request' ? srDay() : dailyDay(), queue = dailyQueue().slice(0, 100);
   try {
     const result = await syncFetch('/rest/v1/rpc/snacks_daily_production',
       {day, changes:queue.map(({by, made, ...c}) => c)}, active.access_token);
@@ -2366,6 +2429,7 @@ async function postDaily(active) {
   }
   dailySyncing = false;
   if (!document.activeElement.closest('#daily-edit')) renderDaily();
+  if (activeView === 'store-request' && !srDraft) renderStoreRequests();
 }
 function renderDailySheet() {
   if (activeView !== 'daily-production') return;
@@ -2391,6 +2455,233 @@ function renderDailySheet() {
 byId('daily-date').onchange = () => { renderDaily(); syncDaily(); };
 byId('daily-refresh').onclick = () => syncDaily();
 byId('daily-print').onclick = () => { if (activeView === 'daily-production') { renderDailySheet(); openPrintView(); } };
+
+// ---------- Main Stores request bills
+const srQueueKey = 'monis-snacks-store-queue', srCacheKey = 'monis-snacks-store-cache';
+let srServer = JSON.parse(localStorage.getItem(srCacheKey) || '{}');
+let srDraft = null, srConfirming = false, srPrintId = '', srSyncing = false;
+function srQueue() { return JSON.parse(localStorage.getItem(srQueueKey) || '[]'); }
+function srDay() { const d = byId('sr-date'); if (!d.value) d.value = todayLk(); return d.value; }
+function srBills(day = srDay()) {
+  const server = srServer.day === day ? srServer.bills || [] : [];
+  const map = new Map(server.map(b => [b.id, b]));
+  for (const b of srQueue()) if (b.day === day) map.set(b.id, {...(map.get(b.id) || {}), ...b, unsynced:true});
+  return [...map.values()];
+}
+function srDayRequests(day) {
+  const server = dailyServer.day === day ? dailyServer.requests || [] : [];
+  return [...new Map([...server, ...history31()].filter(r => r && r.date === day).map(r => [r.id, r])).values()];
+}
+const srBase = {g:['g', 1], kg:['g', 1000], ml:['ml', 1], l:['ml', 1000]};
+const round3 = n => Math.round(n * 1000) / 1000;
+function srFromSheets(day, exceptId = '') {
+  const used = new Set(srBills(day).filter(b => b.id !== exceptId).flatMap(b => b.requestIds || []));
+  const reqs = srDayRequests(day).filter(r => !used.has(r.id));
+  const totals = new Map();
+  for (const r of reqs) for (const p of r.products || []) for (const line of p.lines || []) {
+    if (line.source !== 'store') continue;
+    const unit = String(line.unit || '').trim(), conv = srBase[unit.toLowerCase()];
+    const key = stockNameKey(line.name) + '|' + (conv ? conv[0] : unit);
+    const row = totals.get(key) || {name:line.name, base:conv ? conv[0] : unit, total:0, toTaste:false};
+    if (typeof line.amount === 'number') row.total += line.amount * (conv ? conv[1] : 1); else row.toTaste = true;
+    totals.set(key, row);
+  }
+  const items = [...totals.values()].map(row => {
+    let qty = row.total, unit = row.base;
+    if (unit === 'g' && qty >= 1000) { qty /= 1000; unit = 'kg'; }
+    if (unit === 'ml' && qty >= 1000) { qty /= 1000; unit = 'l'; }
+    qty = row.total ? round3(qty) : null;
+    return {name:row.name, unit, recipe:qty, qty};
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  return {items, requestIds:reqs.map(r => r.id), sheets:reqs.length};
+}
+function srNewId(day) {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rnd = crypto.getRandomValues(new Uint8Array(4));
+  return 'SR' + day.slice(2).replaceAll('-', '') + '-' + Array.from(rnd, b => abc[b % abc.length]).join('');
+}
+function openStoreDraft(draft) {
+  srDraft = draft; srConfirming = false;
+  byId('sr-form').hidden = false;
+  byId('sr-title').textContent = draft.isNew ? 'New bill · ' + draft.id : 'Edit bill · ' + draft.id;
+  byId('sr-note').value = draft.note || '';
+  byId('sr-from').textContent = draft.isNew ? (draft.sheets ? draft.sheets + ' batch sheet(s) · Main Stores items from the recipes' : 'No new batch sheets – add items by hand.') : 'Changes are saved with your name and time.';
+  const units = byId('sr-add-unit'); units.replaceChildren(...ingredientUnits.map(u => new Option(u, u)));
+  byId('sr-names').replaceChildren(...[...new Set(Object.values(catalog.recipes || {}).flatMap(r => (r?.lines || []).filter(l => l.source === 'store').map(l => l.name)))].map(n => new Option(n)));
+  drawStoreDraft();
+  byId('sr-form').scrollIntoView({block:'start'});
+}
+function drawStoreDraft() {
+  const table = byId('sr-items'), head = element('tr');
+  for (const h of ['Item / භාණ්ඩය', 'Unit', 'Recipe qty', 'Request qty / ඉල්ලන ප්‍රමාණය', '']) head.append(element('th', h));
+  const body = element('tbody');
+  srDraft.items.forEach((item, i) => {
+    const tr = element('tr');
+    if (item.recipe !== null && item.recipe !== undefined && Number(item.qty) !== Number(item.recipe)) tr.className = 'changed';
+    const qty = element('input'); qty.type = 'number'; qty.min = '0'; qty.step = '0.001'; qty.inputMode = 'decimal';
+    qty.value = item.qty ?? ''; qty.placeholder = 'as needed'; qty.dataset.i = i;
+    qty.oninput = () => { srDraft.items[i].qty = qty.value === '' ? null : qty.valueAsNumber; srConfirming = false; byId('sr-confirm').textContent = '';
+      tr.className = item.recipe != null && Number(srDraft.items[i].qty) !== Number(item.recipe) ? 'changed' : ''; };
+    const del = element('button', '✕'); del.type = 'button'; del.className = 'secondary';
+    del.onclick = () => { srDraft.items.splice(i, 1); srConfirming = false; drawStoreDraft(); };
+    const q = element('td'); q.append(qty); const d = element('td'); d.append(del);
+    const rc = element('td', item.recipe == null ? (item.fromSheet === false ? 'added' : '—') : number.format(item.recipe)); rc.className = 'num';
+    tr.append(element('td', item.name), element('td', item.unit), rc, q, d);
+    body.append(tr);
+  });
+  table.replaceChildren(head, body);
+  byId('sr-confirm').textContent = '';
+}
+byId('sr-add').onclick = () => {
+  const name = byId('sr-add-name').value.trim(), qty = byId('sr-add-qty').valueAsNumber, unit = byId('sr-add-unit').value;
+  if (!name || !(qty > 0)) { notify('නම සහ ප්‍රමාණය දාන්න. / Enter name and quantity.'); return; }
+  const same = srDraft.items.find(i => stockNameKey(i.name) === stockNameKey(name) && i.unit === unit);
+  if (same) same.qty = round3((Number(same.qty) || 0) + qty); else srDraft.items.push({name, unit, recipe:null, qty:round3(qty), fromSheet:false});
+  byId('sr-add-name').value = ''; byId('sr-add-qty').value = ''; srConfirming = false;
+  drawStoreDraft();
+};
+byId('sr-new').onclick = () => { const day = srDay(), from = srFromSheets(day);
+  if (!from.sheets) notify('මේ දවසට අලුත් batch sheets නැහැ (දැනටමත් bill එකක තියෙනවා හෝ තාම sync වෙලා නැහැ).');
+  openStoreDraft({id:srNewId(day), day, isNew:true, items:from.items, requestIds:from.requestIds, sheets:from.sheets, note:''}); };
+byId('sr-blank').onclick = () => { const day = srDay(); openStoreDraft({id:srNewId(day), day, isNew:true, items:[], requestIds:[], sheets:0, note:''}); };
+byId('sr-cancel').onclick = () => { srDraft = null; byId('sr-form').hidden = true; renderStoreRequests(); };
+byId('sr-form').onsubmit = event => {
+  event.preventDefault();
+  if (!srDraft) return;
+  const items = srDraft.items.map(i => ({name:i.name, unit:i.unit, recipe:i.recipe ?? null, qty:i.qty === '' || i.qty == null || Number.isNaN(i.qty) ? null : round3(Number(i.qty))}));
+  if (!items.length) { byId('sr-confirm').textContent = 'අඩුම තරමේ එක item එකක් ඕනේ. / Add at least one item.'; return; }
+  const bad = items.find(i => i.qty !== null && !(i.qty > 0));
+  if (bad) { byId('sr-confirm').textContent = bad.name + ': ප්‍රමාණය 0ට වඩා වැඩි වෙන්න ඕනේ.'; return; }
+  if (!srConfirming) {
+    srConfirming = true;
+    byId('sr-confirm').textContent = items.length + ' items. තහවුරු කරන්න නැවත Save ඔබන්න. / Tap Save again to confirm.';
+    byId('sr-save').textContent = 'Confirm & save';
+    return;
+  }
+  const bill = {id:srDraft.id, day:srDraft.day, items, requestIds:srDraft.requestIds || [], note:byId('sr-note').value.trim(),
+    by:loginUsername() || '', made:new Date().toISOString(), madeLk:todayLk() + ' ' + lkTime.format(new Date())};
+  localStorage.setItem(srQueueKey, JSON.stringify([...srQueue().filter(b => b.id !== bill.id), bill]));
+  notify(bill.id + ' saved. Print කරලා Main Stores එකට දෙන්න.');
+  srDraft = null; srConfirming = false; byId('sr-save').textContent = 'Save bill'; byId('sr-form').hidden = true;
+  srPrintId = bill.id;
+  renderStoreRequests(); syncDaily();
+};
+function renderStoreRequests() {
+  if (activeView !== 'store-request') return;
+  const day = srDay(), bills = srBills(day), fresh = srFromSheets(day);
+  byId('sr-status').textContent = (bills.length ? bills.length + ' bill(s) for ' + day : 'No bills for ' + day + ' yet') +
+    (fresh.sheets ? ' · ' + fresh.sheets + ' batch sheet(s) not on a bill yet' : '') +
+    (srQueue().length ? ' · ' + srQueue().length + ' waiting to sync' : '');
+  byId('sr-bills').replaceChildren(...bills.slice().reverse().map(b => {
+    const card = element('div'); card.className = 'sr-bill';
+    card.append(element('b', b.id), element('div', b.items.length + ' items · ' + (b.unsynced ? 'not synced yet' : 'made ' + (b._at || '') + ' by ' + (b._by || '')) +
+      (b._updated ? ' · edited ' + b._updated + ' by ' + (b._updatedBy || '') : '')));
+    if (b.note) card.append(element('div', 'Note: ' + b.note));
+    const acts = element('div'); acts.className = 'actions';
+    const pr = element('button', 'Print A4'); pr.type = 'button';
+    pr.onclick = () => { srPrintId = b.id; renderStoreSheet(); openPrintView(); };
+    const ed = element('button', 'Edit'); ed.type = 'button'; ed.className = 'secondary';
+    ed.onclick = () => openStoreDraft({id:b.id, day:b.day || day, isNew:false, items:b.items.map(i => ({...i})), requestIds:b.requestIds || [], note:b.note || ''});
+    acts.append(pr, ed); card.append(acts);
+    return card;
+  }));
+  renderStoreSheet();
+}
+function renderStoreSheet() {
+  if (activeView !== 'store-request') return;
+  const bill = srBills().find(b => b.id === srPrintId) || srBills().at(-1);
+  const sheet = byId('sheet');
+  if (!bill) { sheet.replaceChildren(); return; }
+  const print = element('div'); print.className = 'print-side sr-sheet';
+  const head = element('div'); head.className = 'head';
+  const left = element('div');
+  left.append(element('h2', 'New Monis Snacks · Request Ingredients from Main Stores'),
+    element('p', 'ප්‍රධාන ගබඩාවෙන් අමුද්‍රව්‍ය ඉල්ලීම'),
+    element('p', 'Bill No: ' + bill.id + ' · Date: ' + (bill.day || srDay())),
+    element('p', 'Made by / සකස් කළේ: ' + (bill._by || bill.by || '') + ' · ' + (bill._at || bill.madeLk || '')),
+    ...(bill._updated ? [element('p', 'Edited by: ' + (bill._updatedBy || '') + ' · ' + bill._updated)] : []));
+  head.append(left, barcode(bill.id));
+  const table = element('table'), hr = element('tr');
+  for (const h of ['#', 'Item / භාණ්ඩය', 'Unit', 'Recipe qty', 'Requested / ඉල්ලූ', 'Issued / දුන්', 'Remarks']) hr.append(element('th', h));
+  table.append(hr);
+  bill.items.forEach((i, k) => { const tr = element('tr');
+    for (const v of [k + 1, i.name, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty), '', '']) tr.append(element('td', String(v)));
+    table.append(tr); });
+  const sign = element('div'); sign.className = 'sign';
+  sign.append(element('div', 'Checked by / පරීක්ෂා කළේ'), element('div', 'Bakery Supervisor / බේකරි අධීක්ෂක'), element('div', 'Collected by / රැගෙන ගියේ'));
+  print.append(head, table, ...(bill.note ? [element('p', 'Note: ' + bill.note)] : []), sign,
+    element('p', 'Printed: ' + todayLk() + ' ' + lkTime.format(new Date())));
+  sheet.replaceChildren(print); sheet.hidden = false;
+}
+async function postStoreRequests(active) {
+  if (!active || srSyncing) return;
+  const queue = srQueue();
+  if (activeView !== 'store-request' && !queue.length) return;
+  srSyncing = true;
+  try {
+    const days = [...new Set([...queue.map(b => b.day), ...(activeView === 'store-request' ? [srDay()] : [])])];
+    for (const day of days) {
+      const send = queue.filter(b => b.day === day).slice(0, 20);
+      const result = await syncFetch('/rest/v1/rpc/snacks_store_requests',
+        {day, outgoing:send.map(({by, made, madeLk, unsynced, ...b}) => b)}, active.access_token);
+      if (!result || !Array.isArray(result.bills)) throw Error('Invalid store requests');
+      const sent = new Set(send.map(b => b.id));
+      localStorage.setItem(srQueueKey, JSON.stringify(srQueue().filter(b => !sent.has(b.id))));
+      if (day === srDay()) { srServer = {day, bills:result.bills}; localStorage.setItem(srCacheKey, JSON.stringify(srServer)); }
+    }
+  } finally { srSyncing = false; }
+  if (activeView === 'store-request' && !srDraft) renderStoreRequests();
+}
+byId('sr-date').onchange = () => { renderStoreRequests(); syncDaily(); };
+
+// ---------- Admin change log
+let logRows = [];
+async function loadChangeLog() {
+  if (activeView !== 'change-log') return;
+  const from = byId('log-from'), to = byId('log-to');
+  if (!to.value) to.value = todayLk();
+  if (!from.value) { const d = new Date(Date.now() - 6 * 864e5); from.value = businessDayFormat.format(d); }
+  byId('log-status').textContent = 'Loading…';
+  try {
+    if (!session) throw Error('Sign in');
+    await syncRequests();
+    if (syncRole !== 'admin') throw Error('Admin only');
+    logRows = await syncFetch('/rest/v1/rpc/snacks_change_log', {from_day:from.value, to_day:to.value}, session.access_token);
+    if (!Array.isArray(logRows)) throw Error('Invalid log');
+  } catch (error) { byId('log-status').textContent = 'Could not load: ' + (error.message || ''); return; }
+  renderChangeLog();
+}
+const logKinds = {recipe:'Recipe', store:'Store request', cupboard:'Cupboard', daily:'Daily Production', batch:'Batch sheet', staff:'Staff name', user:'User', reset:'Master reset'};
+function shownLog() { const k = byId('log-kind').value; return logRows.filter(r => !k || r.kind === k); }
+function renderChangeLog() {
+  const rows = shownLog(), table = byId('log-table'), head = element('tr');
+  for (const h of ['Date & time', 'User', 'Type', 'Change']) head.append(element('th', h));
+  const body = element('tbody');
+  for (const r of rows) { const tr = element('tr');
+    const when = element('td', r.at); when.className = 'when';
+    const who = element('td', r.by); who.className = 'when';
+    const kind = element('td', logKinds[r.kind] || r.kind); kind.className = 'when';
+    const what = element('td', r.summary); what.className = 'what';
+    tr.append(when, who, kind, what); body.append(tr); }
+  const thead = element('thead'); thead.append(head);
+  table.replaceChildren(thead, body);
+  byId('log-status').textContent = rows.length + ' change(s)' + (logRows.length >= 2000 ? ' (latest 2000)' : '');
+  renderLogSheet();
+}
+function renderLogSheet() {
+  if (activeView !== 'change-log') return;
+  const print = element('div'); print.className = 'print-side log-sheet';
+  const table = element('table'), hr = element('tr');
+  for (const h of ['Date & time', 'User', 'Type', 'Change']) hr.append(element('th', h));
+  table.append(hr);
+  for (const r of shownLog()) { const tr = element('tr'); for (const v of [r.at, r.by, logKinds[r.kind] || r.kind, r.summary]) tr.append(element('td', v)); table.append(tr); }
+  print.append(element('h2', 'New Monis Snacks · Change Log'),
+    element('p', byId('log-from').value + ' → ' + byId('log-to').value + (byId('log-kind').value ? ' · ' + logKinds[byId('log-kind').value] : '') +
+      ' · Printed ' + todayLk() + ' ' + lkTime.format(new Date())), table);
+  byId('sheet').replaceChildren(print); byId('sheet').hidden = false;
+}
+byId('log-refresh').onclick = () => loadChangeLog();
+byId('log-kind').onchange = () => renderChangeLog();
+byId('log-print').onclick = () => { if (activeView === 'change-log') { renderLogSheet(); openPrintView(); } };
 
 // Production batch sheet saved -> take the recipe amounts of Upper Bakery items out of the cupboard
 const unitFactor = {g:['g',1], kg:['g',1000], ml:['ml',1], l:['ml',1000]};
@@ -2461,6 +2752,8 @@ function renderRequests() {
   if (activeView === 'bakery-labels') renderBakeryLabels();
   if (activeView === 'bakery-stock') renderBakeryStockSheet();
   if (activeView === 'daily-production') renderDailySheet();
+  if (activeView === 'store-request') renderStoreSheet();
+  if (activeView === 'change-log') renderLogSheet();
 }
 byId('pending').onchange = () => {
   printHoldIds.clear();
@@ -2630,7 +2923,7 @@ function showConnection() {
     ? count + ' pending sync'
     : 'මෙම phone එකේ save වේ / Saved on this phone');
   byId('app-nav').hidden = !session;
-  byId('dashboard-tab').hidden = byId('accounts-tab').hidden = syncRole !== 'admin';
+  byId('dashboard-tab').hidden = byId('accounts-tab').hidden = byId('changelog-tab').hidden = syncRole !== 'admin';
   byId('publish-recipe').hidden = syncRole !== 'admin';
   byId('reset-panel').hidden = syncRole !== 'admin';
   byId('sync-now').disabled = !navigator.onLine || syncing;
@@ -3161,6 +3454,8 @@ async function runSyncRequests() {
     catch (error) { syncFailed = true; }
     try { await syncShared31(session); }
     catch(error){syncFailed=true;notify('Shared sync incomplete. Local data retained. '+error.message);}
+    try { await postStoreRequests(session); }
+    catch(error){syncFailed=true; if(activeView==='store-request') byId('sr-status').textContent='Store request sync failed – bills are kept on this phone. '+(error.message||'');}
     try { await postDaily(session); }
     catch(error){syncFailed=true; if(activeView==='daily-production') byId('daily-status').textContent='Daily production sync failed – changes are kept on this phone. '+(error.message||'');}
   } catch (error) {

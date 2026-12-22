@@ -14,3 +14,5 @@ begin
   if confirmation is distinct from 'RESET' then raise exception 'Reset confirmation required' using errcode='22023'; end if;
   return snacks_private.reset_requests(expected_count, auth.uid());
 end $$;
+create table if not exists snacks_private.recipe_catalog (singleton boolean primary key default true, revision int not null default 1, recipes jsonb not null default '{}');
+insert into snacks_private.recipe_catalog values (true, 1, '{}') on conflict do nothing;
