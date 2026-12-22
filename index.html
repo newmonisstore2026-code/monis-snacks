@@ -573,7 +573,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.44';
+const webAppVersion = '1.0.45';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -2575,12 +2575,16 @@ function renderStoreRequests() {
     const card = element('div'); card.className = 'sr-bill';
     card.append(element('b', b.id), element('div', b.items.length + ' items · ' + (b.unsynced ? 'not synced yet' : 'made ' + (b._at || '') + ' by ' + (b._by || '')) +
       (b._updated ? ' · edited ' + b._updated + ' by ' + (b._updatedBy || '') : '')));
+    if (b._issuedAt) { const iss = element('div', '✓ Issued by Main Store · ' + (b._issuedBy || '') + ' · ' + b._issuedAt);
+      iss.style.cssText = 'color:#1e6b2d;font-weight:700'; card.append(iss); card.style.borderColor = '#1e6b2d'; }
+    else if (!b.unsynced) card.append(element('div', 'Waiting for Main Store / ගබඩාවෙන් දෙනකම්'));
     if (b.note) card.append(element('div', 'Note: ' + b.note));
     const acts = element('div'); acts.className = 'actions';
     const pr = element('button', 'Print A4'); pr.type = 'button';
     pr.onclick = () => { srPrintId = b.id; renderStoreSheet(); openPrintView(); };
     const ed = element('button', 'Edit'); ed.type = 'button'; ed.className = 'secondary';
     ed.onclick = () => openStoreDraft({id:b.id, day:b.day || day, isNew:false, items:b.items.map(i => ({...i})), requestIds:b.requestIds || [], note:b.note || ''});
+    if (b._issuedAt) ed.hidden = true;
     acts.append(pr, ed); card.append(acts);
     return card;
   }));
@@ -2598,13 +2602,16 @@ function renderStoreSheet() {
     element('p', 'ප්‍රධාන ගබඩාවෙන් අමුද්‍රව්‍ය ඉල්ලීම'),
     element('p', 'Bill No: ' + bill.id + ' · Date: ' + (bill.day || srDay())),
     element('p', 'Made by / සකස් කළේ: ' + (bill._by || bill.by || '') + ' · ' + (bill._at || bill.madeLk || '')),
-    ...(bill._updated ? [element('p', 'Edited by: ' + (bill._updatedBy || '') + ' · ' + bill._updated)] : []));
+    ...(bill._updated ? [element('p', 'Edited by: ' + (bill._updatedBy || '') + ' · ' + bill._updated)] : []),
+    ...(bill._issuedAt ? [element('p', 'Issued by Main Store: ' + (bill._issuedBy || '') + ' · ' + bill._issuedAt)] : []));
   head.append(left, barcode(bill.id));
   const table = element('table'), hr = element('tr');
   for (const h of ['#', 'Item / භාණ්ඩය', 'Unit', 'Recipe qty', 'Requested / ඉල්ලූ', 'Issued / දුන්', 'Remarks']) hr.append(element('th', h));
   table.append(hr);
+  const issued = new Map((bill._issued || []).map(x => [x.line, x.qty]));
   bill.items.forEach((i, k) => { const tr = element('tr');
-    for (const v of [k + 1, i.name, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty), '', '']) tr.append(element('td', String(v)));
+    const got = issued.has(k + 1) ? number.format(issued.get(k + 1)) : '';
+    for (const v of [k + 1, i.name, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty), got, '']) tr.append(element('td', String(v)));
     table.append(tr); });
   const sign = element('div'); sign.className = 'sign';
   sign.append(element('div', 'Checked by / පරීක්ෂා කළේ'), element('div', 'Bakery Supervisor / බේකරි අධීක්ෂක'), element('div', 'Collected by / රැගෙන ගියේ'));

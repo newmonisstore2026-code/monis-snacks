@@ -96,8 +96,9 @@ async def main(port):
         check('No JavaScript errors', not serr and not aerr, serr + aerr)
         await b.close()
 
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8795), functools.partial(T.Quiet, directory=os.environ.get('SNACKS_ROOT', T.ROOT)))
-threading.Thread(target=srv.serve_forever, daemon=True).start()
-asyncio.run(main(8795)); srv.shutdown()
-print(f'\nStore request tests: {len(T.PASS)} passed, {len(T.FAIL)} failed')
-sys.exit(1 if T.FAIL else 0)
+if __name__ == '__main__':
+  srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8795), functools.partial(T.Quiet, directory=os.environ.get('SNACKS_ROOT', T.ROOT)))
+  threading.Thread(target=srv.serve_forever, daemon=True).start()
+  asyncio.run(main(8795)); srv.shutdown()
+  print(f'\nStore request tests: {len(T.PASS)} passed, {len(T.FAIL)} failed')
+  sys.exit(1 if T.FAIL else 0)

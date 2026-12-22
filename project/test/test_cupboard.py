@@ -30,7 +30,7 @@ def rpc31(uid, batch):
 
 def fresh():
     subprocess.run(['psql', '-h', '/tmp/pg', '-p', '54329', '-U', 'postgres', '-qc', 'drop database if exists snacks_test', '-c', 'create database snacks_test'], check=True)
-    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql', '../2026-12-22-master-reset-cupboard.sql', '../2026-12-22-store-requests-changelog.sql'):
+    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql', '../2026-12-22-master-reset-cupboard.sql', '../2026-12-22-store-requests-changelog.sql', '../2026-12-22-main-store-bridge.sql'):
         subprocess.run(PG + ['-f', os.path.join(HERE, f)], check=True, capture_output=True)
     sql(f"insert into auth.users(id) values ('{ADMIN}'),('{STAFF}');"
         f"insert into snacks_private.sync_members values ('{ADMIN}','admin','thilina'),('{STAFF}','staff','maheesha');")

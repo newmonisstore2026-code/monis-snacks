@@ -1,5 +1,6 @@
 -- Local stand-in for the Supabase parts the Snacks shared stock uses (tests only)
 create schema if not exists auth; create schema if not exists snacks_private; create schema if not exists extensions;
+create extension if not exists pgcrypto schema extensions;
 create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text);
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create table if not exists snacks_private.sync_members (user_id uuid primary key references auth.users(id) on delete cascade,
