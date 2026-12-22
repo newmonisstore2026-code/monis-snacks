@@ -30,7 +30,7 @@ def rpc31(uid, batch):
 
 def fresh():
     subprocess.run(['psql', '-h', '/tmp/pg', '-p', '54329', '-U', 'postgres', '-qc', 'drop database if exists snacks_test', '-c', 'create database snacks_test'], check=True)
-    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql'):
+    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql', '../2026-12-22-master-reset-cupboard.sql'):
         subprocess.run(PG + ['-f', os.path.join(HERE, f)], check=True, capture_output=True)
     sql(f"insert into auth.users(id) values ('{ADMIN}'),('{STAFF}');"
         f"insert into snacks_private.sync_members values ('{ADMIN}','admin','thilina'),('{STAFF}','staff','maheesha');")
@@ -90,15 +90,20 @@ async def phone(browser, uid, username, port):
             try: data = rpc31(uid, body['batch'])
             except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
         elif path == '/rest/v1/rpc/sync_snacks_requests_v2':
+            cut = sql("select to_char(max(reset_at) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') from snacks_private.request_resets") or None
             for r in body.get('outgoing', []):
+                if cut and r.get('createdAt', '') <= cut: continue
                 sql("insert into snacks_private.requests(request_id,payload,received_by) values ($j$" + r['id'] + "$j$, $j$" + json.dumps(r) + f"$j$::jsonb, '{uid}') on conflict do nothing")
-            data = {'role': role, 'accepted': [r['id'] for r in body.get('outgoing', [])], 'admin_today': [], 'date': TODAY, 'admin_meta': {}}
+            data = {'role': role, 'accepted': [r['id'] for r in body.get('outgoing', [])], 'admin_today': [], 'date': TODAY, 'admin_meta': {}, 'reset_before': cut}
         elif path == '/rest/v1/rpc/sync_snacks_recipe_catalog':
             data = {'status': 'ok', 'revision': 1, 'recipes': None}
         elif path == '/rest/v1/rpc/snacks_batch_numbers_taken':
             data = []
         elif path == '/rest/v1/rpc/snacks_daily_production':
             try: data = json.loads(sql("select public.snacks_daily_production($j$" + body['day'] + "$j$::date, $j$" + json.dumps(body['changes']) + "$j$::jsonb)", uid))
+            except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
+        elif path == '/rest/v1/rpc/reset_snacks_requests':
+            try: data = json.loads(sql("select public.reset_snacks_requests(" + ('null' if body['expected_count'] is None else str(int(body['expected_count']))) + ", $j$" + body['confirmation'] + "$j$)", uid))
             except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
         elif path == '/rest/v1/rpc/snacks_print_marks':
             data = {'marks': {}}

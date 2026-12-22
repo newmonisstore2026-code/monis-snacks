@@ -6,3 +6,11 @@ create table if not exists snacks_private.sync_members (user_id uuid primary key
   app_role text check (app_role in ('admin','staff')), username text unique);
 create table if not exists snacks_private.events31 (seq bigint generated always as identity primary key, id text unique, actor uuid, body jsonb);
 create table if not exists snacks_private.requests (request_id text primary key, payload jsonb, received_at timestamptz default now(), received_by uuid);
+create table if not exists snacks_private.request_resets (reset_at timestamptz, reset_by uuid, request_count bigint);
+create table if not exists snacks_private.archived_requests (reset_at timestamptz, request_id text, payload jsonb, received_at timestamptz, received_by uuid);
+create or replace function public.reset_snacks_requests(expected_count bigint, confirmation text) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+begin
+  if confirmation is distinct from 'RESET' then raise exception 'Reset confirmation required' using errcode='22023'; end if;
+  return snacks_private.reset_requests(expected_count, auth.uid());
+end $$;

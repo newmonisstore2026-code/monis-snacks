@@ -411,11 +411,11 @@ td:last-child,th:last-child{text-align:right}
 <div class="actions"><button id="unprint-request" type="button" class="secondary" hidden>Pending ලැයිස්තුවට ආපහු / Move back to Pending</button></div>
 <details id="reset-panel" hidden>
 <summary>Master Reset</summary>
-<p>Cloud එකේ සහ sync කරන phones/tablets වල request history එක clear කරන්න.</p>
+<p>Cloud එකේ සහ sync කරන phones/tablets වල request history එක clear කරන්න. Spices cupboard එකේ හැම item එකක්ම 0 වෙනවා (items සහ warning levels තියෙනවා). Daily Production corrections clear වෙනවා. Server එකේ archive එකක් තියෙනවා.</p>
 <form id="reset-form" class="password-panel">
 <p id="reset-count"></p>
 <label>තහවුරු කරන්න RESET type කරන්න <input id="reset-confirm" autocomplete="off" required maxlength="5" pattern="RESET"></label>
-<button id="reset-submit" disabled>Clear request history</button>
+<button id="reset-submit" disabled>Clear requests + cupboard stock</button>
 <p id="reset-status" role="status" aria-live="polite"></p>
 </form>
 </details>
@@ -512,7 +512,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.42';
+const webAppVersion = '1.0.43';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -2200,7 +2200,7 @@ byId('bakery-stock-form').onsubmit = event => {
   if (!fixed) stock.ingredients = {...stock.ingredients,[key]:{name:item.name,unit}};
   const now = new Date();
   stock.entries.push({syncId:uid31(),unsent:true,key,kind,amount,before,balance,date:businessDayFormat.format(now),
-    time:lkTime.format(now),by:loginUsername() || '',note:byId('bakery-stock-note').value.trim(),...(batch ? {batch} : {})});
+    time:lkTime.format(now),made:now.toISOString(),by:loginUsername() || '',note:byId('bakery-stock-note').value.trim(),...(batch ? {batch} : {})});
   if (!saveBakeryStock(stock,item.name + ' · ' + stockKinds[kind] + ' saved. Sync වුණාම අනිත් phones වලට පේනවා.')) return;
   qty.value = '';
   byId('bakery-stock-note').value = '';
@@ -2225,6 +2225,29 @@ byId('bakery-low-form').onsubmit = event => {
   renderBakeryStock();
   syncRequests();
 };
+
+// Master Reset: drop this phone's cupboard entries and Daily Production edits made before the reset
+const stockResetKey = 'monis-snacks-stock-reset';
+function entryMade(entry) {
+  if (entry.made) return Date.parse(entry.made);
+  return Date.parse((entry.date || '1970-01-01') + 'T' + (entry.time || '00:00') + ':00+05:30');
+}
+function applyStockReset(cutoff) {
+  if (typeof cutoff !== 'string' || !cutoff || localStorage.getItem(stockResetKey) === cutoff) return;
+  const at = Date.parse(cutoff);
+  if (!Number.isFinite(at)) return;
+  const stock = readBakeryStock();
+  const keep = stock.entries.filter(entry => !entry.unsent || entryMade(entry) > at);
+  if (keep.length !== stock.entries.length) {
+    stock.entries = keep;
+    localStorage.setItem(bakeryStockKey, JSON.stringify(stock));
+  }
+  localStorage.setItem(dailyQueueKey, JSON.stringify(dailyQueue().filter(c => !c.made || Date.parse(c.made) > at)));
+  localStorage.removeItem(dailyCacheKey);
+  dailyServer = {};
+  localStorage.setItem(stockResetKey, cutoff);
+  clearResetRequests(cutoff);   // batch sheets saved before the reset leave this phone too
+}
 
 // ---------- Daily Production: one row per product of every batch sheet of the day, shared corrections
 const dailyQueueKey = 'monis-snacks-daily-edits';
@@ -2313,7 +2336,7 @@ byId('daily-edit').onsubmit = event => {
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > 100000 || !mfd) { notify('ගණන සහ MFD පරීක්ෂා කරන්න. / Check quantity and MFD.'); return; }
   if (exp && exp < mfd) { notify('EXP එක MFD එකට පස්සේ වෙන්න ඕනේ. / Expiry must be after manufacture.'); return; }
   const change = {id:uid31(), key:dailyEditing.key, quantity, mfd, exp, staff:byId('daily-edit-staff').value.trim(),
-    note:byId('daily-edit-note').value.trim(), by:loginUsername() || ''};
+    note:byId('daily-edit-note').value.trim(), by:loginUsername() || '', made:new Date().toISOString()};
   localStorage.setItem(dailyQueueKey, JSON.stringify([...dailyQueue().filter(c => c.key !== change.key), change]));
   notify(dailyEditing.product + ' ' + dailyEditing.batch + ' updated. Sync වුණාම අනිත් phones වලට පේනවා.');
   dailyEditing = null; byId('daily-edit').hidden = true;
@@ -2331,7 +2354,7 @@ async function postDaily(active) {
   const day = dailyDay(), queue = dailyQueue().slice(0, 100);
   try {
     const result = await syncFetch('/rest/v1/rpc/snacks_daily_production',
-      {day, changes:queue.map(({by, ...c}) => c)}, active.access_token);
+      {day, changes:queue.map(({by, made, ...c}) => c)}, active.access_token);
     if (!result || !Array.isArray(result.requests) || typeof result.edits !== 'object') throw Error('Invalid daily production');
     const sent = new Set(queue.map(c => c.id));
     localStorage.setItem(dailyQueueKey, JSON.stringify(dailyQueue().filter(c => !sent.has(c.id))));
@@ -2396,7 +2419,7 @@ function deductProductionUse(request) {
       const before = stock.entries.findLast(entry => entry.key === key)?.balance || 0;
       const balance = stockAfter(before, 'use', amount);
       stock.entries.push({syncId:uid31(), unsent:true, key, kind:'use', amount, before, balance,
-        date:request.date || businessDayFormat.format(now), time:lkTime.format(now), by:request.enteredBy || loginUsername() || '',
+        date:request.date || businessDayFormat.format(now), time:lkTime.format(now), made:new Date().toISOString(), by:request.enteredBy || loginUsername() || '',
         note:product.name + ' × ' + product.quantity + ' · batch ' + product.batchNumber + (line.lotNumber ? ' · lot ' + line.lotNumber : ''),
         request:request.id, product:product.name, productBatch:product.batchNumber});
       used.push(item.name + ' −' + number.format(qty) + ' ' + item.unit);
@@ -3108,6 +3131,7 @@ async function runSyncRequests() {
       localStorage.setItem(syncedKey, JSON.stringify([...confirmed]));
       synced = confirmed;
       if (result.role !== 'admin') clearDashboardAccess();
+      applyStockReset(result.reset_before);
       syncRole = result.role;
       if (syncRole === 'admin') {
         dashboardDay = result.date;
@@ -3254,6 +3278,7 @@ resetForm.onsubmit = async event => {
     }
     if (result.status !== 'reset') throw new Error('Unexpected reset response');
     clearResetRequests(result.reset_before);
+    applyStockReset(result.reset_before);
     dashboardRequests = [];
     dashboardMetadata = {};
     renderDashboard();
@@ -3261,7 +3286,8 @@ resetForm.onsubmit = async event => {
     resetForm.reset();
     resetRequestCount = null;
     byId('reset-count').textContent = '';
-    resetStatus.textContent = result.request_count + ' cloud requests clear කළා.';
+    resetStatus.textContent = result.request_count + ' cloud requests clear කළා.' +
+      (Number.isSafeInteger(result.stock_items) ? ' Cupboard: ' + result.stock_items + ' items → 0.' : '');
   } catch {
     resetStatus.textContent = 'Reset එක තහවුරු කරගන්න බැරි වුණා. Sync now ඔබලා නැවත බලන්න.';
   } finally {
