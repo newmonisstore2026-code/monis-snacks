@@ -293,6 +293,7 @@ td:last-child,th:last-child{text-align:right}
 <button class="secondary" type="button" data-view="sync-panel">Sync</button>
 <button class="secondary" type="button" id="accounts-tab" data-view="user-accounts" hidden>Users</button>
 <button class="secondary" type="button" id="dashboard-tab" data-view="dashboard" hidden>Dashboard</button>
+<button class="secondary" type="button" id="adjust-tab" data-view="stock-adjust" hidden>Stock Adjustment</button>
 <button class="secondary" type="button" id="changelog-tab" data-view="change-log" hidden>Change Log</button>
 <button class="secondary" type="button" id="refresh-app">Refresh</button>
 <button class="secondary" type="button" id="nav-logout">Log out</button>
@@ -398,13 +399,46 @@ td:last-child,th:last-child{text-align:right}
 <h3>බිල්පත් / Bills</h3>
 <div id="sr-bills"></div>
 </section>
+<section id="stock-adjust" hidden>
+<h2>තොග ගැලපීම / Stock Adjustment</h2>
+<p>වැරදියට දාපු batch අයින් කරන්න, දාලා නැති කෑම එකතු කරන්න. හැම වෙනසක්ම හේතුවත් එක්ක ලොග් වෙනවා. (Admin only)</p>
+<div class="actions">
+<label>නිෂ්පාදන දිනය / Production date <input id="adj-date" type="date"></label>
+<button id="adj-refresh" type="button" class="secondary">Refresh</button>
+</div>
+<p id="adj-status" role="status"></p>
+<div class="actions"><button id="adj-new" type="button">+ අලුත් batch එකක් / Add missing batch</button></div>
+<form id="adj-form" class="password-panel" hidden>
+<h3 id="adj-title"></h3>
+<div id="adj-new-fields">
+<label>කෑම / Product <input id="adj-product" list="adj-products" maxlength="100" autocomplete="off"></label>
+<datalist id="adj-products"></datalist>
+<label>Batch number <input id="adj-batch" maxlength="30" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+</div>
+<label>ගණන / Quantity <input id="adj-qty" type="number" min="1" max="100000" step="1" inputmode="numeric" required></label>
+<label>හේතුව / Reason <select id="adj-reason" required>
+<option value="">තෝරන්න / Select</option>
+<option value="Wrong entry">වැරදියට දැම්මා / Wrong entry</option>
+<option value="Not entered before">කලින් දාලා නැහැ / Not entered before</option>
+<option value="Damaged or expired">කැඩුණා, නරක් වුණා / Damaged or expired</option>
+<option value="Recount">ආපහු ගණන් කළා / Recount</option>
+<option value="Other">වෙනත් / Other</option>
+</select></label>
+<label>සටහන / Note <input id="adj-note" maxlength="150" autocomplete="off"></label>
+<p id="adj-confirm" role="status"></p>
+<div class="actions"><button id="adj-save">Save</button><button id="adj-cancel" type="button" class="secondary">Cancel</button></div>
+</form>
+<div id="adj-batches"></div>
+<h3>ගැලපීම් / Adjustments of this day</h3>
+<div id="adj-log"></div>
+</section>
 <section id="change-log" hidden>
 <h2>වෙනස්කම් ලොගය / Change Log</h2>
 <p>Recipes, store requests, cupboard, Daily Production, batch sheets, users – කවුද, මොකක්ද, කවදාද. (Admin only)</p>
 <div class="actions">
 <label>From <input id="log-from" type="date"></label>
 <label>To <input id="log-to" type="date"></label>
-<label>Type <select id="log-kind"><option value="">All</option><option value="recipe">Recipes</option><option value="store">Store requests</option><option value="cupboard">Cupboard</option><option value="daily">Daily Production</option><option value="batch">Batch sheets</option><option value="staff">Staff names</option><option value="user">Users</option><option value="reset">Master reset</option></select></label>
+<label>Type <select id="log-kind"><option value="">All</option><option value="recipe">Recipes</option><option value="store">Store requests</option><option value="cupboard">Cupboard</option><option value="daily">Daily Production</option><option value="adjust">Stock adjustments</option><option value="batch">Batch sheets</option><option value="staff">Staff names</option><option value="user">Users</option><option value="reset">Master reset</option></select></label>
 <button id="log-refresh" type="button" class="secondary">Show</button>
 <button id="log-print" type="button">Print A4</button>
 </div>
@@ -573,7 +607,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.45';
+const webAppVersion = '1.0.46';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -1198,7 +1232,7 @@ addRow();
 
 function openView(id, remember = true) {
   if (!session) id = 'sign-in-panel';
-  if (['dashboard', 'user-accounts', 'change-log'].includes(id) && syncRole !== 'admin') return;
+  if (['dashboard', 'user-accounts', 'change-log', 'stock-adjust'].includes(id) && syncRole !== 'admin') return;
   if (!session) previousViews.length = 0;
   if (remember && session && activeView && activeView !== id && activeView !== 'sign-in-panel') {
     previousViews.push(activeView);
@@ -1206,7 +1240,7 @@ function openView(id, remember = true) {
   }
   if (activeView !== id) printHoldIds.clear();
   activeView = id;
-  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'daily-production', 'store-request', 'change-log', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
+  for (const name of ['work', 'presets', 'saved', 'bakery-labels', 'bakery-stock', 'daily-production', 'store-request', 'change-log', 'stock-adjust', 'staff-directory', 'sync-panel', 'dashboard', 'user-accounts', 'sign-in-panel']) byId(name).hidden = name !== id;
   for (const button of document.querySelectorAll('[data-view]')) {
     button.setAttribute('aria-current', button.dataset.view === id ? 'page' : 'false');
   }
@@ -1219,6 +1253,7 @@ function openView(id, remember = true) {
   if (id === 'daily-production') { renderDaily(); syncDaily(); }
   if (id === 'store-request') { renderStoreRequests(); syncDaily(); }
   if (id === 'change-log') loadChangeLog();
+  if (id === 'stock-adjust') { closeAdjust(); renderAdjust(); loadAdjust(); }
   if (id === 'bakery-labels') refreshBakeryLabelControls();
   if (id === 'presets') refreshIngredientChoices();
   if (id === 'bakery-stock') renderBakeryStock();
@@ -1230,7 +1265,7 @@ byId('back-view').onclick = () => {
   else {
     let previous;
     do { previous = previousViews.pop(); }
-    while (syncRole !== 'admin' && ['dashboard', 'user-accounts', 'change-log'].includes(previous));
+    while (syncRole !== 'admin' && ['dashboard', 'user-accounts', 'change-log', 'stock-adjust'].includes(previous));
     openView(previous || 'work', false);
     return;
   }
@@ -2321,7 +2356,8 @@ const todayLk = () => businessDayFormat.format(new Date());
 function dailyQueue() { return JSON.parse(localStorage.getItem(dailyQueueKey) || '[]'); }
 function dailyDay() { const d = byId('daily-date'); if (!d.value) d.value = todayLk(); return d.value; }
 function dailyRows(day = dailyDay()) {
-  const server = dailyServer.day === day ? dailyServer : {requests:[], edits:{}};
+  const server = dailyServer.day === day ? dailyServer : {requests:[], edits:{}, adjustments:[]};
+  const adjustments = server.adjustments || [];
   const reqs = [...new Map([...server.requests, ...history31()].filter(r => r && r.date === day).map(r => [r.id, r])).values()]
     .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
   const pending = new Map(dailyQueue().map(c => [c.key, c]));
@@ -2334,13 +2370,23 @@ function dailyRows(day = dailyDay()) {
       now:edit ? {quantity:edit.quantity, mfd:edit.mfd, exp:edit.exp || '', staff:edit.staff} : base,
       edit, unsynced:pending.has(key)});
   }
+  // batches the Admin added on the Stock Adjustment tab have no batch sheet
+  for (const a of adjustments) if (a.key === 'ADJ-' + a.id) {
+    const base = {quantity:0, mfd:day, exp:'', staff:''};
+    rows.push({key:a.key, product:a.product, batch:a.batch, enteredBy:a._by, base, now:base, edit:null, unsynced:false, added:true});
+  }
+  for (const row of rows) {
+    row.adjustments = adjustments.filter(a => a.key === row.key);
+    row.adjust = row.adjustments.reduce((sum, a) => sum + (a.kind === 'add' ? a.qty : -a.qty), 0);
+    row.left = Math.max(0, Number(row.now.quantity || 0) + row.adjust);
+  }
   return rows;
 }
 function renderDaily() {
   if (activeView !== 'daily-production') return;
   const day = dailyDay(), rows = dailyRows(day);
   const totals = new Map();
-  for (const row of rows) totals.set(row.product, (totals.get(row.product) || 0) + Number(row.now.quantity || 0));
+  for (const row of rows) totals.set(row.product, (totals.get(row.product) || 0) + row.left);
   const max = Math.max(1, ...totals.values());
   byId('daily-chart').replaceChildren(...[...totals].map(([name, qty]) => {
     const line = element('div'); line.className = 'daily-bar';
@@ -2354,15 +2400,16 @@ function renderDaily() {
   head.append(hr);
   const body = element('tbody');
   for (const row of rows) {
-    const tr = element('tr'); if (row.edit) tr.className = 'edited';
-    const qty = element('td', number.format(row.now.quantity)); qty.className = 'num';
+    const tr = element('tr'); if (row.edit || row.adjustments.length) tr.className = 'edited';
+    const qty = element('td', number.format(row.left)); qty.className = 'num';
     if (row.edit && Number(row.edit.quantity) !== Number(row.base.quantity)) qty.append(element('small', 'was ' + row.base.quantity));
+    if (row.adjustments.length) qty.append(element('small', adjustText(row)));
     const by = element('td', row.enteredBy);
     if (row.edit) by.append(element('small', (row.unsynced ? 'Edited · not synced' : 'Edited ' + (row.edit._at || '') + ' · ' + (row.edit._by || '')) +
       (row.edit.note ? ' · ' + row.edit.note : '')));
     const edit = element('button', 'Edit'); edit.type = 'button'; edit.className = 'secondary';
     edit.onclick = () => openDailyEdit(row);
-    const td = element('td'); td.append(edit);
+    const td = element('td'); if (!row.adjustments.length) td.append(edit);
     const cell = (text, label) => { const c = element('td', text); if (label) c.dataset.label = label; return c; };
     const prod = cell(row.product); prod.className = 'prod';
     qty.dataset.label = 'Qty / ගණන'; by.dataset.label = 'Entered by'; td.className = 'act';
@@ -2421,7 +2468,7 @@ async function postDaily(active) {
     if (!result || !Array.isArray(result.requests) || typeof result.edits !== 'object') throw Error('Invalid daily production');
     const sent = new Set(queue.map(c => c.id));
     localStorage.setItem(dailyQueueKey, JSON.stringify(dailyQueue().filter(c => !sent.has(c.id))));
-    dailyServer = {day, requests:result.requests, edits:result.edits};
+    dailyServer = {day, requests:result.requests, edits:result.edits, adjustments:result.adjustments || []};
     localStorage.setItem(dailyCacheKey, JSON.stringify(dailyServer));
   } catch (error) {
     dailySyncing = false;
@@ -2439,9 +2486,9 @@ function renderDailySheet() {
   for (const h of ['#', 'Product / කෑම', 'Qty', 'Batch No', 'MFD', 'EXP', 'Made by / හැදුවේ', 'Note']) head.append(element('th', h));
   table.append(head);
   let total = 0;
-  rows.forEach((row, i) => { total += Number(row.now.quantity || 0); const tr = element('tr');
-    for (const v of [i + 1, row.product, number.format(row.now.quantity), row.batch, row.now.mfd, row.now.exp || '—', row.now.staff || '—',
-      row.edit ? 'Edited' + (row.edit._by ? ' by ' + row.edit._by : '') + (row.edit.note ? ': ' + row.edit.note : '') : '']) tr.append(element('td', String(v)));
+  rows.forEach((row, i) => { total += row.left; const tr = element('tr');
+    for (const v of [i + 1, row.product, number.format(row.left), row.batch, row.now.mfd, row.now.exp || '—', row.now.staff || '—',
+      [row.edit ? 'Edited' + (row.edit._by ? ' by ' + row.edit._by : '') + (row.edit.note ? ': ' + row.edit.note : '') : '', adjustText(row)].filter(Boolean).join(' · ')]) tr.append(element('td', String(v)));
     table.append(tr); });
   const tr = element('tr'); tr.append(element('th', ''), element('th', 'Total / මුළු'), element('th', number.format(total)));
   table.append(tr);
@@ -2640,6 +2687,122 @@ async function postStoreRequests(active) {
 }
 byId('sr-date').onchange = () => { renderStoreRequests(); syncDaily(); };
 
+// ---------- Stock Adjustment (Admin only, needs internet: the server checks what is left in the batch)
+let adjTarget = null, adjPending = null, adjBusy = false, adjConfirming = false;
+function adjustText(row) {
+  return row.adjustments.length ? 'Adjusted ' + (row.adjust > 0 ? '+' : row.adjust < 0 ? '−' : '') + number.format(Math.abs(row.adjust)) +
+    ' by ' + row.adjustments.at(-1)._by + ' · ' + row.adjustments.at(-1).reason : '';
+}
+function adjDay() { const d = byId('adj-date'); if (!d.value) d.value = todayLk(); return d.value; }
+async function postAdjust(day, change) {
+  const result = await syncFetch('/rest/v1/rpc/snacks_stock_adjust', {day, change}, session.access_token);
+  if (!result || !Array.isArray(result.requests) || !Array.isArray(result.adjustments)) throw Error('Invalid reply');
+  if (day !== adjDay()) return;
+  dailyServer = {day, requests:result.requests, edits:result.edits, adjustments:result.adjustments};
+  try { localStorage.setItem(dailyCacheKey, JSON.stringify(dailyServer)); } catch {}
+}
+async function loadAdjust() {
+  if (activeView !== 'stock-adjust') return;
+  const status = byId('adj-status');
+  if (!navigator.onLine) { status.textContent = 'Internet නැහැ. Stock Adjustment වලට internet ඕනේ. / Needs internet.'; return; }
+  status.textContent = 'Loading…';
+  try {
+    await syncRequests();
+    if (syncRole !== 'admin') throw Error('Admin only');
+    await postAdjust(adjDay(), null);
+    status.textContent = '';
+  } catch (error) { status.textContent = 'Could not load: ' + (error.reason || error.message || ''); }
+  renderAdjust();
+}
+function renderAdjust() {
+  if (activeView !== 'stock-adjust') return;
+  const day = adjDay(), known = dailyServer.day === day, rows = known ? dailyRows(day) : [];
+  byId('adj-products').replaceChildren(...[...new Set([...productNames(), ...rows.map(row => row.product)])].map(name => new Option(name)));
+  byId('adj-batches').replaceChildren(...rows.map(row => {
+    const card = element('div'); card.className = 'sr-bill';
+    card.append(element('b', row.product + ' · ' + number.format(row.left)), element('div', 'Batch ' + row.batch + (row.added ? ' · Admin added' : '')));
+    if (row.adjustments.length) card.append(element('small', adjustText(row)));
+    const actions = element('div'); actions.className = 'actions';
+    const remove = element('button', '− අයින් කරන්න / Remove'), add = element('button', '+ එකතු කරන්න / Add');
+    remove.type = add.type = 'button'; add.className = 'secondary';
+    remove.disabled = !row.left;
+    remove.onclick = () => openAdjust('remove', row); add.onclick = () => openAdjust('add', row);
+    actions.append(remove, add); card.append(actions); return card; }));
+  if (known && !rows.length) byId('adj-batches').append(element('p', 'මේ දවසට batches නැහැ. / No batches for this day.'));
+  const list = known ? (dailyServer.adjustments || []).slice().reverse() : [];
+  byId('adj-log').replaceChildren(...list.map(a => {
+    const line = element('div'); line.className = 'sr-bill';
+    line.append(element('b', (a.kind === 'add' ? '+ ' : '− ') + number.format(a.qty) + ' ' + a.product),
+      element('div', 'Batch ' + a.batch + ' · ' + a.reason), element('small', a._at + ' · ' + a._by)); return line; }));
+  if (!list.length) byId('adj-log').append(element('p', 'තවම නැහැ. / None yet.'));
+}
+function adjLock(on) {
+  for (const input of byId('adj-form').querySelectorAll('input,select')) input.disabled = on;
+  byId('adj-date').disabled = on;
+}
+function closeAdjust() {
+  if (adjBusy || adjPending) return;
+  adjTarget = null; adjConfirming = false; adjLock(false);
+  byId('adj-form').reset(); byId('adj-form').hidden = true; byId('adj-confirm').textContent = '';
+}
+function openAdjust(kind, row = null) {
+  if (adjBusy || adjPending) { byId('adj-form').scrollIntoView({block:'center'}); return; }
+  closeAdjust();
+  adjTarget = {kind, row};
+  byId('adj-form').hidden = false;
+  byId('adj-new-fields').hidden = !!row;
+  byId('adj-title').textContent = row ? (kind === 'remove' ? '− අයින් කරන්න / Remove · ' : '+ එකතු කරන්න / Add · ') + row.product + ' · batch ' + row.batch +
+    ' (' + number.format(row.left) + ')' : '+ අලුත් batch එකක් / Add missing batch';
+  if (row && kind === 'remove') byId('adj-qty').value = row.left;
+  if (!row) byId('adj-reason').value = 'Not entered before';
+  byId('adj-save').textContent = 'Save';
+  byId('adj-form').scrollIntoView({block:'center'});
+}
+byId('adj-new').onclick = () => openAdjust('add');
+byId('adj-form').oninput = () => { if (!adjPending) { adjConfirming = false; byId('adj-confirm').textContent = ''; byId('adj-save').textContent = 'Save'; } };
+byId('adj-cancel').onclick = async () => {
+  if (adjBusy) return;
+  // after a lost connection nobody knows if it was saved: the fresh list from the server shows it
+  adjPending = null; closeAdjust(); await loadAdjust();
+};
+byId('adj-form').onsubmit = async event => {
+  event.preventDefault();
+  if (adjBusy || !adjTarget || !session || syncRole !== 'admin') return;
+  const say = text => { byId('adj-confirm').textContent = text; }, {kind, row} = adjTarget;
+  if (!adjPending) {
+    const qty = byId('adj-qty').valueAsNumber, note = byId('adj-note').value.trim(), reason = byId('adj-reason').value;
+    const product = row ? row.product : byId('adj-product').value.trim(), batch = row ? row.batch : normalBatchNumber(byId('adj-batch').value);
+    if (!product || !batch) { say('කෑම සහ batch number දාන්න. / Product and batch number needed.'); return; }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100000) { say('ගණන පරීක්ෂා කරන්න. / Check the quantity.'); return; }
+    if (kind === 'remove' && qty > row.left) { say('මේ batch එකේ තියෙන්නේ ' + row.left + ' විතරයි. / Only ' + row.left + ' left.'); return; }
+    if (!reason || (reason === 'Other' && note.length < 3)) { say('හේතුව දාන්න. / Reason needed.'); return; }
+    if (!adjConfirming) {
+      adjConfirming = true; byId('adj-save').textContent = 'Confirm & save';
+      say((kind === 'remove' ? '− ' : '+ ') + qty + ' ' + product + ' · batch ' + batch + '. හරි නම් ආයෙත් ඔබන්න. / Tap again to save.'); return;
+    }
+    adjPending = {id:uid31(), kind, key:row ? row.key : '', product, batch, qty, reason:reason + (note ? ': ' + note : '')};
+  }
+  adjBusy = true; adjLock(true); byId('adj-save').disabled = true; say('Saving…');
+  let done = false;
+  try {
+    await syncRequests();
+    await postAdjust(adjDay(), adjPending);
+    done = true;
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 408 && error.status !== 429) {
+      adjPending = null; adjConfirming = false; adjLock(false); byId('adj-save').textContent = 'Save';
+      say('Save වුණේ නැහැ / Not saved: ' + (error.reason || error.message));
+    } else {
+      byId('adj-save').textContent = 'Try again';
+      say('Connection එක නැති වුණා. Try again ඔබන්න – දෙපාරක් ගණන් වෙන්නේ නැහැ. / Connection lost. It will not be counted twice.');
+    }
+  }
+  adjBusy = false; byId('adj-save').disabled = false;
+  if (done) { adjPending = null; closeAdjust(); notify('Stock adjustment saved.'); renderAdjust(); }
+};
+byId('adj-date').onchange = () => { closeAdjust(); renderAdjust(); loadAdjust(); };
+byId('adj-refresh').onclick = () => loadAdjust();
+
 // ---------- Admin change log
 let logRows = [];
 async function loadChangeLog() {
@@ -2657,7 +2820,7 @@ async function loadChangeLog() {
   } catch (error) { byId('log-status').textContent = 'Could not load: ' + (error.message || ''); return; }
   renderChangeLog();
 }
-const logKinds = {recipe:'Recipe', store:'Store request', cupboard:'Cupboard', daily:'Daily Production', batch:'Batch sheet', staff:'Staff name', user:'User', reset:'Master reset'};
+const logKinds = {recipe:'Recipe', store:'Store request', cupboard:'Cupboard', daily:'Daily Production', adjust:'Stock adjustment', batch:'Batch sheet', staff:'Staff name', user:'User', reset:'Master reset'};
 function shownLog() { const k = byId('log-kind').value; return logRows.filter(r => !k || r.kind === k); }
 function renderChangeLog() {
   const rows = shownLog(), table = byId('log-table'), head = element('tr');
@@ -2930,7 +3093,7 @@ function showConnection() {
     ? count + ' pending sync'
     : 'මෙම phone එකේ save වේ / Saved on this phone');
   byId('app-nav').hidden = !session;
-  byId('dashboard-tab').hidden = byId('accounts-tab').hidden = byId('changelog-tab').hidden = syncRole !== 'admin';
+  byId('dashboard-tab').hidden = byId('accounts-tab').hidden = byId('changelog-tab').hidden = byId('adjust-tab').hidden = syncRole !== 'admin';
   byId('publish-recipe').hidden = syncRole !== 'admin';
   byId('reset-panel').hidden = syncRole !== 'admin';
   byId('sync-now').disabled = !navigator.onLine || syncing;
@@ -3029,7 +3192,7 @@ function clearDashboardAccess() {
   syncFailed = false;
   lastSync = null;
   byId('dashboard-details').open = false;
-  if (!session || ['dashboard', 'user-accounts'].includes(activeView)) openView('sync-panel');
+  if (!session || ['dashboard', 'user-accounts', 'change-log', 'stock-adjust'].includes(activeView)) openView('sync-panel');
   renderDashboard();
 }
 async function syncFetch(path, body, authToken) {
@@ -3046,6 +3209,7 @@ async function syncFetch(path, body, authToken) {
   if (!response.ok) {
     const error = new Error('Sync HTTP ' + response.status);
     error.status = response.status;
+    try { error.reason = (await response.json()).message || ''; } catch {}
     throw error;
   }
   return response.json();
