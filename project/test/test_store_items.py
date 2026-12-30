@@ -79,13 +79,13 @@ async def main(port):
         got = json.loads(sql(f"select public.snacks_store_bill('{no}', '{SECRET}')"))['items']
         check('Main Stores receives the exact items', sorted((i['sid'], i['requested'], i['unit'], i['packs']) for i in got) == [('E1', 2, 'pcs', None), ('F1', 150, 'kg', 3), ('S1', 1, 'pcs', None)], got)
         await sp.locator('.sr-bill', has_text=no).locator('button', has_text='Print').click(); await sp.wait_for_timeout(300)
-        check('Printed bill shows the sacks', '150 (3 මිටි × 50 kg)' in await sp.inner_text('#sheet')); await sp.screenshot(path='/tmp/sr_print.png', full_page=True)
+        check('Printed bill shows the sacks', '150 kg (3 මිටි × 50 kg)' in await sp.inner_text('#sheet')); await sp.screenshot(path='/tmp/sr_print.png', full_page=True)
         # recipe lines: spelling differences, tins, oil in kg while the store keeps litres, and an unknown name
         lines = [('කැරට්', 'kg', 1.7), ('රට ළූණු', 'kg', 1.8), ('බිත්තර', 'ගණන', 68), ('සැමන්', 'tin', 2), ('එළවළු තෙල්', 'kg', 3.4), ('මොසරෙල්ලා', 'g', 600), ('අමු මිරිස්', 'g', 15), ('ඉගුරු', 'g', 3), ('රටකජු', 'g', 50), ('කුකුළු මස්', 'g', 255)]
         await sp.evaluate("l => openStoreDraft({id:srNewId(srDay()), day:srDay(), isNew:true, items:l.map(([name,unit,qty])=>({name,unit,recipe:qty,qty})), requestIds:[], sheets:1, note:''})", lines)
         t = [await rows().nth(i).inner_text() for i in range(10)]
-        check('Same name and near-same spelling match by themselves', '⚠' not in t[0] and 'රට ලූණු' in t[1]); unit = [await rows().nth(i).locator('td').nth(1).inner_text() for i in range(10)]; check('Eggs and tins take the store unit', unit[2:4] == ['pcs', 'pcs'], unit)
-        check('Oil: recipe kg, store litres → litres filled in, marked as about', '3.4 kg ≈' in t[4] and unit[4] == 'l' and await rows().nth(4).locator('input').input_value() == '3.7', t[4]); check('Unknown name asks to choose', '⚠' in t[5])
+        check('Same name and near-same spelling match by themselves', '⚠' not in t[0] and 'රට ලූණු' in t[1]); unit = [(await rows().nth(i).locator('.sr-qty-input span').inner_text()).strip() for i in range(10)]; check('Eggs and tins take the store unit', unit[2:4] == ['pcs', 'pcs'], unit)
+        check('Oil: recipe kg, store litres → litres filled in, marked as about', '3.4 kg ≈' in t[4] and unit[4] == 'L' and await rows().nth(4).locator('input').input_value() == '3.7', t[4]); check('Unknown name asks to choose', '⚠' in t[5])
         check('A space or ග/ඟ makes no difference', all('⚠' not in x and '✓' in x for x in t[6:9]), t[6:9])
         await rows().nth(9).locator('.sr-link').click(); hits = await rows().nth(9).locator('.sr-pick button').all_inner_texts(); check('කුකුළු මස් finds the chicken that is only in English', len(hits) == 1 and 'Chicken Breast' in hits[0], hits); await rows().nth(9).locator('.sr-pick button').first.click()
         await rows().nth(5).locator('.sr-link').click(); await rows().nth(5).locator('.sr-find').fill('vanilla'); await rows().nth(5).locator('.sr-pick button').first.click()

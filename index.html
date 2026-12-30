@@ -119,7 +119,7 @@ td:last-child,th:last-child{text-align:right}
 .stock-scroll{overflow-x:auto}
 .daily-chart{display:grid;gap:6px;margin:12px 0}
 #sr-items input{width:7em;min-height:38px}#sr-items td.num{text-align:right}
-#sr-items tr.changed td{background:#fff6e5}
+#sr-items tr.changed,#sr-items tr.changed td{background:#fff6e5}
 #sr-items small{display:block;margin-top:3px;color:#4d4643}#sr-items small.ok{color:#1e6b2d}#sr-items small.warn{color:#a52338;font-weight:700}
 #sr-items .sr-link,#sr-items .sr-new-item{min-height:38px;margin-top:4px;font-size:.9em}
 #sr-items .sr-pen{min-height:38px;min-width:42px;padding:2px 8px;font-size:1.05em}
@@ -131,16 +131,29 @@ td:last-child,th:last-child{text-align:right}
 #sr-items th:nth-child(2),#sr-items td:nth-child(2){word-break:normal;overflow-wrap:normal;white-space:nowrap}
 @media screen and (max-width:640px){
 #sr-items>tr{display:none}#sr-items,#sr-items tbody{display:block}
-#sr-items tbody tr{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:4px 8px;padding:10px 6px;border-bottom:1px solid #ccc}
+#sr-items tbody tr{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 8px;padding:10px 6px;border-bottom:1px solid #ccc}
 #sr-items tbody td{border:0;padding:0;word-break:normal;overflow-wrap:normal}
 #sr-items td:nth-child(1){grid-column:1/-1;font-weight:700}#sr-items td:nth-child(1) small{font-weight:400}#sr-items td:nth-child(1) small.warn{font-weight:700}
-#sr-items td:nth-child(2){grid-column:3;grid-row:2;min-width:2.2em}#sr-items td:nth-child(3){grid-column:1;grid-row:2;text-align:left!important;color:#4d4643}
-#sr-items td:nth-child(3)::before{content:attr(data-l)}#sr-items td:nth-child(4){grid-column:2;grid-row:2}#sr-items td:nth-child(5){grid-column:4;grid-row:2}
-#sr-items td:nth-child(4) input{width:6.5em}#sr-items .sr-find{width:100%!important;margin-top:6px}
+#sr-items td:nth-child(2){grid-column:1;grid-row:2;text-align:left!important;color:#4d4643}
+#sr-items td:nth-child(2)::before{content:attr(data-l)}#sr-items td:nth-child(3){grid-column:2;grid-row:2}#sr-items td:nth-child(4){grid-column:3;grid-row:2}
+#sr-items td:nth-child(3) input{width:6em}#sr-items .sr-find{width:100%!important;margin-top:6px}
 }
 .sr-bill{border:1px solid #ccc;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
 .sr-bill b{font-size:1.1em}.sr-bill .actions{margin-top:6px}
-.sr-sheet table{width:100%;border-collapse:collapse}.sr-sheet td,.sr-sheet th{border:1px solid #555;padding:4px 6px;font-size:10pt;text-align:left!important}
+.sr-qty-input{white-space:nowrap}
+.sr-bill details{margin-top:8px}.sr-bill summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:28px}
+.sr-bill-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sr-bill-table td,.sr-bill-table th{border:1px solid #555;padding:4px 5px;font-size:10pt;text-align:left!important;overflow-wrap:anywhere;word-break:normal;vertical-align:top;white-space:normal}
+.sr-bill-view .sr-bill-table td,.sr-bill-view .sr-bill-table th{font-size:9.5pt}.sr-sheet .sr-bill-table{margin-top:6px;width:calc(100% - 2px)}
+.sr-bill-table td.sr-nowrap{white-space:nowrap}
+.sr-sheet .sr-bill-table td,.sr-sheet .sr-bill-table th{font-size:8.5pt;padding:3px 4px}
+.sr-bill-table tr{break-inside:avoid}.sr-bill-table thead{display:table-header-group}
+@media screen and (max-width:900px){
+.sr-bill-view .sr-bill-table,.sr-bill-view .sr-bill-table tbody{display:block}.sr-bill-view .sr-bill-table thead,.sr-bill-view .sr-bill-table colgroup{display:none}
+.sr-bill-view .sr-bill-table tr{display:flex;flex-wrap:wrap;gap:3px 14px;padding:8px 2px;border-bottom:1px solid #ccc}
+.sr-bill-view .sr-bill-table td{border:0;padding:0;font-size:1em}.sr-bill-view .sr-bill-table td[data-l]::before{content:attr(data-l) ': ';color:#4d4643;font-size:.88em}
+.sr-bill-view .sr-bill-table td:nth-child(2){flex:1 0 80%;font-weight:700}.sr-bill-view .sr-bill-table td.sr-none{display:none}
+}
 .sr-sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .sr-sheet figure{margin:0;text-align:center}.sr-sheet canvas{width:62mm;height:16mm}
 .sr-sheet .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
@@ -627,7 +640,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.49';
+const webAppVersion = '1.0.50';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -2731,7 +2744,7 @@ function openStoreDraft(draft) {
 }
 function drawStoreDraft() {
   const table = byId('sr-items'), head = element('tr');
-  for (const h of ['Item / භාණ්ඩය', 'Unit', 'Recipe qty', 'Request qty / ඉල්ලන ප්‍රමාණය', '']) head.append(element('th', h));
+  for (const h of ['Item / භාණ්ඩය', 'Recipe qty', 'Request qty / ඉල්ලන ප්‍රමාණය', '']) head.append(element('th', h));
   const body = element('tbody');
   srDraft.items.forEach((item, i) => {
     const tr = element('tr');
@@ -2743,8 +2756,8 @@ function drawStoreDraft() {
       tr.className = item.recipe != null && Number(srDraft.items[i].qty) !== Number(item.recipe) ? 'changed' : ''; };
     const del = element('button', '✕'); del.type = 'button'; del.className = 'secondary';
     del.onclick = () => { srDraft.items.splice(i, 1); srUnconfirm(); drawStoreDraft(); };
-    const q = element('td'); q.append(qty); const d = element('td'); d.append(del);
-    const rc = element('td', item.recipe == null ? (item.fromSheet === false ? 'added' : '—') : number.format(item.recipe)); rc.className = 'num'; if (item.recipe != null) rc.dataset.l = 'Recipe: ';
+    const q = element('td'); q.className = 'sr-qty-input'; q.append(qty, element('span', ' ' + srUnitText(item.unit))); const d = element('td'); d.append(del);
+    const rc = element('td', item.recipe == null ? (item.fromSheet === false ? 'added' : '—') : srQtyText(item.recipe, item.unit)); rc.className = 'num'; if (item.recipe != null) rc.dataset.l = 'Recipe: ';
     const nm = element('td', item.name), store = srStore(item.sid), fresh = srNew(item);
     const pen = element('button', '✎ නම'); pen.type = 'button'; pen.className = 'secondary sr-pen'; pen.setAttribute('aria-label', 'නම හදන්න / Edit name: ' + item.name); pen.title = 'නම හදන්න / Edit name';
     pen.onclick = () => { if (!nm.querySelector('.sr-panel')) srNamePanel(nm, item); };
@@ -2773,7 +2786,7 @@ function drawStoreDraft() {
         add.onclick = () => { if (!nm.querySelector('.sr-panel')) srPricePanel(nm, item); }; nm.append(' ', add); }
     }
     nm.append(sacks);
-    tr.append(nm, element('td', item.unit), rc, q, d);
+    tr.append(nm, rc, q, d);
     body.append(tr);
   });
   table.replaceChildren(head, body);
@@ -2882,6 +2895,10 @@ function renderStoreRequests() {
     ed.onclick = () => openStoreDraft({id:b.id, day:b.day || day, isNew:false, items:b.items.map(i => ({...i})), requestIds:b.requestIds || [], note:b.note || ''});
     if (b._issuedAt) ed.hidden = true;
     acts.append(pr, ed); card.append(acts);
+    const view = element('details'), box = element('div'); box.className = 'sr-bill-view';
+    view.open = srOpen.has(b.id); if (view.open) box.append(srBillTable(b)); // stays open when a sync redraws the list
+    view.ontoggle = () => { if (view.open) { srOpen.add(b.id); if (!box.firstChild) box.append(srBillTable(b)); } else srOpen.delete(b.id); };
+    view.append(element('summary', 'Bill එක බලන්න / View bill'), box); card.append(view);
     if (syncRole === 'admin' && !b._issuedAt && !b.unsynced) {
       const del = element('button', '🗑 මකන්න / Delete'); del.type = 'button'; del.className = 'secondary';
       del.onclick = () => { if (!card.querySelector('.sr-panel')) srDeletePanel(card, b); }; acts.append(del);
@@ -2889,6 +2906,29 @@ function renderStoreRequests() {
     return card;
   }));
   renderStoreSheet();
+}
+const srOpen = new Set();
+const srUnitText = unit => String(unit || '').toLowerCase() === 'l' ? 'L' : String(unit || '');
+const srQtyText = (qty, unit) => number.format(qty) + ' ' + srUnitText(unit);
+// One bill as a table, on the screen and on the A4 print. MFG, EXP, batch number and remarks are what Main Stores typed when it issued; empty until then.
+function srBillTable(bill) {
+  const table = element('table'), cols = element('colgroup'), thead = element('thead'), hr = element('tr'), body = element('tbody'); table.className = 'sr-bill-table';
+  const heads = [['#', 3.5], ['Item / භාණ්ඩය', 19.5], ['Recipe qty', 9, 'Recipe'], ['Requested / ඉල්ලූ', 12, 'ඉල්ලූ'], ['Issued / දුන්', 9, 'දුන්'], ['MFG Date', 11.5, 'MFG'], ['EXP Date', 11.5, 'EXP'], ['Batch No.', 11, 'Batch'], ['Remarks', 13, 'Remarks']];
+  for (const [text, width] of heads) { const col = element('col'); col.style.width = width + '%'; cols.append(col); hr.append(element('th', text)); }
+  thead.append(hr);
+  const issued = new Map((bill._issued || []).map(x => [x.line, x]));
+  bill.items.forEach((i, k) => {
+    const got = issued.get(k + 1), store = srStore(i.sid), tr = element('tr');
+    const shown = store && ![store.si, store.en].includes(i.name) ? i.name + ' → ' + (store.si || store.en) : srNew(i) ? i.name + ' (අලුත් / new)' : i.name;
+    [k + 1, shown, i.recipe == null ? '—' : srQtyText(i.recipe, i.unit), i.qty == null ? 'as needed' : srQtyText(i.qty, i.unit) + (srSacks(i) ? ' (' + srSacks(i) + ')' : ''),
+      got ? srQtyText(got.qty, got.unit || i.unit) : '', got?.mfg, got?.exp, got?.batch, got?.remarks].forEach((v, c) => {
+      const td = element('td', String(v ?? '')); if (c > 1) td.dataset.l = heads[c][2]; // the short label on a phone
+      if (!td.textContent || (c === 2 && i.recipe == null)) td.classList.add('sr-none');
+      if (c === 5 || c === 6) td.classList.add('sr-nowrap');
+      tr.append(td); });
+    body.append(tr);
+  });
+  table.append(cols, thead, body); return table;
 }
 function renderStoreSheet() {
   if (activeView !== 'store-request') return;
@@ -2905,15 +2945,7 @@ function renderStoreSheet() {
     ...(bill._updated ? [element('p', 'Edited by: ' + (bill._updatedBy || '') + ' · ' + bill._updated)] : []),
     ...(bill._issuedAt ? [element('p', 'Issued by Main Store: ' + (bill._issuedBy || '') + ' · ' + bill._issuedAt)] : []));
   head.append(left, barcode(bill.id));
-  const table = element('table'), hr = element('tr');
-  for (const h of ['#', 'Item / භාණ්ඩය', 'Unit', 'Recipe qty', 'Requested / ඉල්ලූ', 'Issued / දුන්', 'Remarks']) hr.append(element('th', h));
-  table.append(hr);
-  const issued = new Map((bill._issued || []).map(x => [x.line, x.qty]));
-  bill.items.forEach((i, k) => { const tr = element('tr');
-    const got = issued.has(k + 1) ? number.format(issued.get(k + 1)) : '';
-    const store = srStore(i.sid), shown = store && ![store.si, store.en].includes(i.name) ? i.name + ' → ' + (store.si || store.en) : srNew(i) ? i.name + ' (අලුත් / new)' : i.name;
-    for (const v of [k + 1, shown, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty) + (srSacks(i) ? ' (' + srSacks(i) + ')' : ''), got, '']) tr.append(element('td', String(v)));
-    table.append(tr); });
+  const table = srBillTable(bill);
   const sign = element('div'); sign.className = 'sign';
   sign.append(element('div', 'Checked by / පරීක්ෂා කළේ'), element('div', 'Bakery Supervisor / බේකරි අධීක්ෂක'), element('div', 'Collected by / රැගෙන ගියේ'));
   print.append(head, table, ...(bill.note ? [element('p', 'Note: ' + bill.note)] : []), sign,
