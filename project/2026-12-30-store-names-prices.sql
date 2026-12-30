@@ -5,7 +5,12 @@
 --   * snacks_private.store_new_items: an item that Main Stores does not have yet, with its unit and price.
 --     The price goes to the Admin, to the person who typed it and to Main Stores only. It is never kept on the bill.
 --   * a bill line may bring was (the old name or names), newItem, priceUnit and price; all are optional
+--   * the Admin can delete a Store Request bill that Main Stores has not issued (a trial or a mistake): its batch sheets can go on a
+--     new bill, Main Stores cannot load it any more, and it stays in the database and the Change Log with who, when and why
 -- No existing data is changed or deleted.
+alter table snacks_private.store_requests add column if not exists deleted_at timestamptz;
+alter table snacks_private.store_requests add column if not exists deleted_by uuid;
+alter table snacks_private.store_requests add column if not exists delete_reason text;
 create table if not exists snacks_private.store_names (
   from_key text primary key check (char_length(from_key) between 1 and 100),
   to_name text not null check (char_length(to_name) between 1 and 100),
@@ -92,6 +97,8 @@ begin
   if jsonb_typeof(outgoing) is distinct from 'array' or jsonb_array_length(outgoing) > 20 then raise exception 'Invalid bills'; end if;
   for b in select value from jsonb_array_elements(outgoing) loop
     if not coalesce((b->>'id') ~ '^SR[0-9]{6}-[A-Z0-9]{4}$', false) then raise exception 'Invalid bill number'; end if;
+    -- a change that another phone made before the Admin deleted the bill does not bring it back
+    continue when exists (select 1 from snacks_private.store_requests x where x.id = b->>'id' and x.deleted_at is not null);
     if jsonb_typeof(b->'items') is distinct from 'array' or jsonb_array_length(b->'items') not between 1 and 150 then
       raise exception 'A bill needs 1 to 150 items'; end if;
     items := '[]'::jsonb;
@@ -167,7 +174,7 @@ begin
     from snacks_private.store_requests s
     left join snacks_private.sync_members c on c.user_id = s.created_by
     left join snacks_private.sync_members u on u.user_id = s.updated_by
-    where s.day = snacks_store_requests.day), '[]'));
+    where s.day = snacks_store_requests.day and s.deleted_at is null), '[]'));
 end $function$;
 revoke all on function public.snacks_store_requests(date, jsonb) from public, anon;
 grant execute on function public.snacks_store_requests(date, jsonb) to authenticated;
@@ -189,3 +196,80 @@ create or replace function snacks_private.store_bill_json(s snacks_private.store
     'issued_at', to_char(s.issued_at at time zone 'Asia/Colombo', 'YYYY-MM-DD HH24:MI'));
 $$;
 revoke all on function snacks_private.store_bill_json(snacks_private.store_requests) from public, anon, authenticated;
+
+-- Admin: delete a bill that Main Stores has not issued yet
+create or replace function public.snacks_store_delete(bill text, reason text)
+ returns jsonb language plpgsql security definer set search_path to '' as $function$
+declare uid uuid := auth.uid(); s snacks_private.store_requests; why text := left(btrim(coalesce(reason, '')), 200);
+begin
+  if not exists (select 1 from snacks_private.sync_members where user_id = uid and app_role = 'admin') then
+    raise exception 'Admin required' using errcode = '42501'; end if;
+  select * into s from snacks_private.store_requests where id = bill for update;
+  if s.id is null then raise exception 'Bill not found'; end if;
+  if s.deleted_at is not null then return jsonb_build_object('status', 'deleted', 'duplicate', true); end if;
+  if s.issued_at is not null then raise exception 'Bill % was already issued by Main Store (%), so it cannot be deleted', s.id, s.issued_by; end if;
+  if why = '' then raise exception 'Reason required'; end if;
+  update snacks_private.store_requests set deleted_at = now(), deleted_by = uid, delete_reason = why where id = s.id;
+  perform snacks_private.log_change('store', s.id, 'Store request deleted: ' || s.id || ' · ' || jsonb_array_length(s.payload->'items') || ' items · ' || why, s.payload);
+  return jsonb_build_object('status', 'deleted');
+end $function$;
+revoke all on function public.snacks_store_delete(text, text) from public, anon;
+grant execute on function public.snacks_store_delete(text, text) to authenticated;
+
+-- Main Store app: a deleted bill cannot be loaded (same access as before)
+create or replace function public.snacks_store_bill(bill_code text, bridge_secret text)
+ returns jsonb language plpgsql stable security definer set search_path to '' as $function$
+declare s snacks_private.store_requests;
+begin
+  if not snacks_private.bridge_ok(bridge_secret) then raise exception 'Bill lookup denied' using errcode = '42501'; end if;
+  if not coalesce(upper(btrim(bill_code)) ~ '^SR[0-9]{6}-[A-Z0-9]{4}$', false) then
+    raise exception 'Not a Store Request bill' using errcode = '22023'; end if;
+  select * into s from snacks_private.store_requests where id = upper(btrim(bill_code));
+  if s.deleted_at is not null then raise exception 'Bill not found (deleted by the Snacks Admin)' using errcode = 'P0002'; end if;
+  if s.id is null then raise exception 'Bill not found (not synced yet?)' using errcode = 'P0002'; end if;
+  return snacks_private.store_bill_json(s);
+end $function$;
+
+create or replace function public.snacks_store_bill_issue(bill_code text, bridge_secret text, issued jsonb,
+                                                          storekeeper text, issue_key text)
+ returns jsonb language plpgsql security definer set search_path to '' as $function$
+declare s snacks_private.store_requests; it jsonb; lines jsonb := '[]'::jsonb; n int; q numeric; req jsonb; diff text := '';
+begin
+  if not snacks_private.bridge_ok(bridge_secret) then raise exception 'Bill issue denied' using errcode = '42501'; end if;
+  if not coalesce(char_length(btrim(storekeeper)) between 1 and 80, false) then raise exception 'Storekeeper name required' using errcode = '22023'; end if;
+  if not coalesce(issue_key ~ '^[0-9a-fA-F-]{16,64}$', false) then raise exception 'issue_key required' using errcode = '22023'; end if;
+  select * into s from snacks_private.store_requests where id = upper(btrim(bill_code)) for update;
+  if s.id is null then raise exception 'Bill not found' using errcode = 'P0002'; end if;
+  if s.issued_at is not null then
+    if s.issue_key = issue_key then return snacks_private.store_bill_json(s) || jsonb_build_object('duplicate', true); end if;
+    raise exception 'Bill % was already issued by % at %', s.id, s.issued_by,
+      to_char(s.issued_at at time zone 'Asia/Colombo', 'YYYY-MM-DD HH24:MI') using errcode = '23505';
+  end if;
+  if jsonb_typeof(issued) is distinct from 'array' then raise exception 'issued must be a list' using errcode = '22023'; end if;
+  for it in select value from jsonb_array_elements(issued) loop
+    n := (it->>'line')::int;
+    req := s.payload->'items'->(n - 1);
+    if req is null then raise exception 'Line % is not on bill %', n, s.id using errcode = '22023'; end if;
+    if jsonb_typeof(it->'qty') <> 'number' or (it->>'qty')::numeric < 0 or (it->>'qty')::numeric > 1000000 then
+      raise exception 'Issued quantity for % is not valid', req->>'name' using errcode = '22023'; end if;
+    q := (it->>'qty')::numeric;
+    lines := lines || jsonb_build_array(jsonb_build_object('line', n, 'name', req->>'name', 'unit', req->>'unit',
+               'requested', req->'qty', 'qty', q));
+    if req->'qty' = 'null'::jsonb or q <> (req->>'qty')::numeric then
+      diff := diff || '; ' || (req->>'name') || ' ' || coalesce(req->>'qty', 'as needed') || ' → ' || q::text || ' ' || (req->>'unit');
+    end if;
+  end loop;
+  if jsonb_array_length(lines) = 0 then raise exception 'Nothing issued' using errcode = '22023'; end if;
+  update snacks_private.store_requests set issued = lines, issued_by = left(btrim(storekeeper), 80), issued_at = now(), issue_key = snacks_store_bill_issue.issue_key,
+         deleted_at = null   -- the goods did leave the store, so a bill deleted at the same moment counts again
+   where id = s.id returning * into s;
+  insert into snacks_private.change_log (actor, actor_name, kind, ref, summary, detail)
+  values (null, 'Main Store: ' || s.issued_by, 'store', s.id,
+          'Store request issued: ' || s.id || ' by ' || s.issued_by || case when diff = '' then ' (as requested)' else ' – differences' || diff end, lines);
+  return snacks_private.store_bill_json(s);
+end $function$;
+
+revoke all on function public.snacks_store_bill(text, text) from public, authenticated;
+revoke all on function public.snacks_store_bill_issue(text, text, jsonb, text, text) from public, authenticated;
+grant execute on function public.snacks_store_bill(text, text) to anon;
+grant execute on function public.snacks_store_bill_issue(text, text, jsonb, text, text) to anon;

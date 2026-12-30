@@ -111,6 +111,9 @@ async def phone(browser, uid, username, port):
                    ("$j$" + body['from_day'] + "$j$::date, $j$" + body['to_day'] + "$j$::date")
             try: data = json.loads(sql(f"select public.{fn}(" + args + ")", uid))
             except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
+        elif path == '/rest/v1/rpc/snacks_store_delete':
+            try: data = json.loads(sql("select public.snacks_store_delete($j$" + body['bill'] + "$j$, $j$" + body['reason'] + "$j$)", uid))
+            except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
         elif path == '/rest/v1/rpc/snacks_store_items':
             data = json.loads(sql('select public.snacks_store_items()', uid))
         elif path == '/rest/v1/rpc/snacks_stock_adjust':

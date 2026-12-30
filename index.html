@@ -124,6 +124,7 @@ td:last-child,th:last-child{text-align:right}
 #sr-items .sr-link,#sr-items .sr-new-item{min-height:38px;margin-top:4px;font-size:.9em}
 #sr-items .sr-pen{min-height:38px;min-width:42px;padding:2px 8px;font-size:1.05em}
 .sr-panel{border:2px solid #7a1f2b;border-radius:8px;padding:8px;margin-top:6px;font-weight:400}.sr-panel label{display:inline-block;margin:6px 10px 0 0}.sr-panel .sr-price{width:8em!important}.sr-panel select{min-height:38px;width:auto}
+.sr-bad{display:block;color:#a52338;font-weight:700}
 #sr-confirm.sr-ready,#sr-confirm.sr-stop{border:2px solid #1e6b2d;border-radius:8px;padding:8px;font-weight:700}#sr-confirm.sr-stop{border-color:#a52338;color:#a52338}
 .sr-pick{display:grid;gap:6px;margin:6px 0}.sr-pick button{text-align:left;min-height:44px}.sr-pick p{margin:0}
 #sr-add-picked{color:#1e6b2d;font-weight:700;margin:4px 0}
@@ -2840,6 +2841,26 @@ byId('sr-form').onsubmit = event => {
   srPrintId = bill.id;
   renderStoreRequests(); syncDaily();
 };
+// Admin: delete a trial or wrong bill that Main Stores has not issued. Its batch sheets can go on a new bill.
+function srDeletePanel(card, bill) {
+  const box = element('div'), why = element('input'), acts = element('div'), label = element('label', 'හේතුව / Reason '), bad = element('small'); box.className = 'sr-panel'; acts.className = 'actions'; bad.className = 'sr-bad';
+  why.maxLength = 200; why.placeholder = 'e.g. Trial / අත්හදා බැලීම'; label.append(why);
+  const ok = element('button', 'මකන්න / Delete'), no = element('button', 'එපා / Keep'); ok.type = no.type = 'button'; no.className = 'secondary'; let sure = false;
+  no.onclick = () => box.remove();
+  ok.onclick = async () => {
+    if (!why.value.trim()) { bad.textContent = 'හේතුව ලියන්න. / Write the reason.'; why.focus(); return; }
+    if (!sure) { sure = true; bad.textContent = ''; ok.textContent = 'නැවත ඔබන්න / Tap again'; return; }
+    ok.disabled = true;
+    try {
+      if (!session || !navigator.onLine) throw Error('Internet නැහැ. / No internet.');
+      await syncFetch('/rest/v1/rpc/snacks_store_delete', {bill:bill.id, reason:why.value.trim()}, session.access_token);
+      srServer = {...srServer, bills:(srServer.bills || []).filter(x => x.id !== bill.id)}; localStorage.setItem(srCacheKey, JSON.stringify(srServer));
+      if (srDraft?.id === bill.id) { srDraft = null; byId('sr-form').hidden = true; }
+      notify(bill.id + ' මැකුවා. / deleted.'); renderStoreRequests(); syncDaily();
+    } catch (error) { bad.textContent = 'මැකුවේ නැහැ: ' + (error.reason || error.message || ''); ok.disabled = false; sure = false; ok.textContent = 'මකන්න / Delete'; }
+  };
+  acts.append(ok, no); box.append(element('small', 'Main Stores එකෙන් තාම බඩු දීලා නැහැ, ඒ නිසා ඒ තොගය වෙනස් වෙන්නේ නැහැ. / Nothing was issued, so no stock changes.'), label, bad, acts); card.append(box); why.focus();
+}
 function renderStoreRequests() {
   if (activeView !== 'store-request') return;
   const day = srDay(), bills = srBills(day), fresh = srFromSheets(day);
@@ -2861,6 +2882,10 @@ function renderStoreRequests() {
     ed.onclick = () => openStoreDraft({id:b.id, day:b.day || day, isNew:false, items:b.items.map(i => ({...i})), requestIds:b.requestIds || [], note:b.note || ''});
     if (b._issuedAt) ed.hidden = true;
     acts.append(pr, ed); card.append(acts);
+    if (syncRole === 'admin' && !b._issuedAt && !b.unsynced) {
+      const del = element('button', '🗑 මකන්න / Delete'); del.type = 'button'; del.className = 'secondary';
+      del.onclick = () => { if (!card.querySelector('.sr-panel')) srDeletePanel(card, b); }; acts.append(del);
+    }
     return card;
   }));
   renderStoreSheet();
