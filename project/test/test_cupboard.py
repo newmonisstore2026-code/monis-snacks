@@ -30,7 +30,7 @@ def rpc31(uid, batch):
 
 def fresh():
     subprocess.run(['psql', '-h', '/tmp/pg', '-p', '54329', '-U', 'postgres', '-qc', 'drop database if exists snacks_test', '-c', 'create database snacks_test'], check=True)
-    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql', '../2026-12-22-master-reset-cupboard.sql', '../2026-12-22-store-requests-changelog.sql', '../2026-12-22-main-store-bridge.sql', '../2026-12-24-stock-adjustment.sql'):
+    for f in ('stub.sql', '../2026-12-21-spices-cupboard.sql', '../2026-12-22-daily-production.sql', '../2026-12-22-master-reset-cupboard.sql', '../2026-12-22-store-requests-changelog.sql', '../2026-12-22-main-store-bridge.sql', '../2026-12-24-stock-adjustment.sql', '../2026-12-30-store-item-list.sql'):
         subprocess.run(PG + ['-f', os.path.join(HERE, f)], check=True, capture_output=True)
     sql(f"insert into auth.users(id) values ('{ADMIN}'),('{STAFF}');"
         f"insert into snacks_private.sync_members values ('{ADMIN}','admin','thilina'),('{STAFF}','staff','maheesha');")
@@ -111,6 +111,8 @@ async def phone(browser, uid, username, port):
                    ("$j$" + body['from_day'] + "$j$::date, $j$" + body['to_day'] + "$j$::date")
             try: data = json.loads(sql(f"select public.{fn}(" + args + ")", uid))
             except RuntimeError as e: return await route.fulfill(status=400, body=json.dumps({'message': str(e)}))
+        elif path == '/rest/v1/rpc/snacks_store_items':
+            data = json.loads(sql('select public.snacks_store_items()', uid))
         elif path == '/rest/v1/rpc/snacks_stock_adjust':
             ch = 'null' if body['change'] is None else "$j$" + json.dumps(body['change']) + "$j$::jsonb"
             try: data = json.loads(sql("select public.snacks_stock_adjust($j$" + body['day'] + "$j$::date, " + ch + ")", uid))

@@ -57,7 +57,7 @@ async def ui_tests(port):
         check('MFD = production date, made by = staff', TODAY in txt and 'Rajini' in txt)
         # edit Rolls quantity + expiry
         await sp.locator('#daily-table tbody tr', has_text='Patties').locator('button').click()
-        await sp.fill('#daily-edit-qty', '47'); await sp.fill('#daily-edit-exp', '2026-12-25'); await sp.fill('#daily-edit-note', '3 broken')
+        await sp.fill('#daily-edit-qty', '47'); await sp.fill('#daily-edit-exp', '2099-12-25'); await sp.fill('#daily-edit-note', '3 broken')
         await sp.click('#daily-edit button:not([type=button])'); await sp.wait_for_timeout(2500)
         row = await sp.inner_text('#daily-table tbody tr:has-text("Patties")')
         check('Edited row shows new qty, old qty and who', '47' in row and 'was 50' in row and 'maheesha' in row and '3 broken' in row, row)
@@ -68,7 +68,7 @@ async def ui_tests(port):
         await ap.evaluate("window.print = () => { window.__printed = (window.__printed||0)+1; };")
         await ap.evaluate("openView('daily-production')"); await ap.wait_for_timeout(2500)
         atxt = await ap.inner_text('#daily-production')
-        check('Another phone sees the same table and the correction', all(x in atxt for x in ('RL-1222', 'CT-1222', 'SM-1222', '47', '2026-12-25', '137')), atxt[:400])
+        check('Another phone sees the same table and the correction', all(x in atxt for x in ('RL-1222', 'CT-1222', 'SM-1222', '47', '2099-12-25', '137')), atxt[:400])
         # print
         await ap.click('#daily-print'); await ap.wait_for_timeout(300)
         sheet = await ap.inner_text('#sheet')

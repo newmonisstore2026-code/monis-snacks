@@ -33,8 +33,7 @@ async def main(port):
         check('Bill filled with Main Stores items from both recipes', len(rows) >= 3 and '2 batch sheet(s)' in await sp.inner_text('#sr-from'), rows[:5])
         bakery_in = any('ගම්මිරිස්' in r for r in rows)
         check('Upper Bakery (cupboard) items are not on the store bill', not bakery_in)
-        first = await sp.locator('#sr-items tbody tr').first.inner_text()
-        name = first.split('\t')[0].strip()
+        name = (await sp.locator('#sr-items tbody tr').first.locator('td').first.inner_text()).strip()
         # change first qty, remove second, add an item
         q0 = sp.locator('#sr-items tbody tr').first.locator('input')
         old = await q0.input_value()

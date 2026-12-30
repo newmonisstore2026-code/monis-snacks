@@ -120,6 +120,19 @@ td:last-child,th:last-child{text-align:right}
 .daily-chart{display:grid;gap:6px;margin:12px 0}
 #sr-items input{width:7em;min-height:38px}#sr-items td.num{text-align:right}
 #sr-items tr.changed td{background:#fff6e5}
+#sr-items small{display:block;margin-top:3px;color:#4d4643}#sr-items small.ok{color:#1e6b2d}#sr-items small.warn{color:#a52338;font-weight:700}
+#sr-items .sr-link{min-height:38px;margin-top:4px;font-size:.9em}
+.sr-pick{display:grid;gap:6px;margin:6px 0}.sr-pick button{text-align:left;min-height:44px}.sr-pick p{margin:0}
+#sr-add-picked{color:#1e6b2d;font-weight:700;margin:4px 0}
+@media screen and (max-width:640px){
+#sr-items>tr{display:none}#sr-items,#sr-items tbody{display:block}
+#sr-items tbody tr{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:4px 8px;padding:10px 6px;border-bottom:1px solid #ccc}
+#sr-items tbody td{border:0;padding:0;word-break:normal;overflow-wrap:normal}
+#sr-items td:nth-child(1){grid-column:1/-1;font-weight:700}#sr-items td:nth-child(1) small{font-weight:400}#sr-items td:nth-child(1) small.warn{font-weight:700}
+#sr-items td:nth-child(2){grid-column:3;grid-row:2;min-width:2.2em}#sr-items td:nth-child(3){grid-column:1;grid-row:2;text-align:left!important;color:#4d4643}
+#sr-items td:nth-child(3)::before{content:attr(data-l)}#sr-items td:nth-child(4){grid-column:2;grid-row:2}#sr-items td:nth-child(5){grid-column:4;grid-row:2}
+#sr-items td:nth-child(4) input{width:6.5em}#sr-items .sr-find{width:100%!important;margin-top:6px}
+}
 .sr-bill{border:1px solid #ccc;border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff}
 .sr-bill b{font-size:1.1em}.sr-bill .actions{margin-top:6px}
 .sr-sheet table{width:100%;border-collapse:collapse}.sr-sheet td,.sr-sheet th{border:1px solid #555;padding:4px 6px;font-size:10pt;text-align:left!important}
@@ -386,11 +399,13 @@ td:last-child,th:last-child{text-align:right}
 <div class="stock-scroll"><table id="sr-items"></table></div>
 <fieldset class="sr-add">
 <legend>Item එකක් එකතු කරන්න / Add item</legend>
-<label>නම / Name <input id="sr-add-name" maxlength="100" autocomplete="off" list="sr-names"></label>
-<datalist id="sr-names"></datalist>
+<label>නම හොයලා තෝරන්න / Search and choose <input id="sr-add-name" maxlength="100" autocomplete="off" placeholder="e.g. සීනි, පිටි, essence"></label>
+<div id="sr-add-list" class="sr-pick"></div>
+<p id="sr-add-picked" hidden></p>
 <label>ප්‍රමාණය / Qty <input id="sr-add-qty" type="number" min="0" step="0.001" inputmode="decimal"></label>
 <label>ඒකකය / Unit <select id="sr-add-unit"></select></label>
-<button id="sr-add" type="button" class="secondary">Add</button>
+<label id="sr-add-sack-label" hidden><span id="sr-add-sack-text"></span> <input id="sr-add-sack" type="number" min="0" step="0.001" inputmode="decimal"></label>
+<button id="sr-add" type="button" class="secondary">Add / එකතු කරන්න</button>
 </fieldset>
 <label>සටහන / Note <input id="sr-note" maxlength="300" autocomplete="off"></label>
 <p id="sr-confirm" role="status"></p>
@@ -607,7 +622,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.46';
+const webAppVersion = '1.0.47';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -2542,6 +2557,72 @@ function srFromSheets(day, exceptId = '') {
   }).sort((a, b) => a.name.localeCompare(b.name));
   return {items, requestIds:reqs.map(r => r.id), sheets:reqs.length};
 }
+// ---------- Main Stores item list (names and units only): every bill line points at the exact stock item
+const storeListKey = 'monis-snacks-store-items';
+let storeList = JSON.parse(localStorage.getItem(storeListKey) || '{"items":[],"sacks":{},"links":{}}'), storeListAt = 0, srAddItem = null, srAddFree = '';
+const srGroup = u => ({g:'mass', kg:'mass', ml:'volume', l:'volume'})[String(u || '').trim().toLowerCase()] || 'count';
+const srStore = id => id ? storeList.items.find(i => i.id === id) : undefined;
+const srStoreName = i => i.si && i.en && i.si !== i.en ? i.si + ' / ' + i.en : i.si || i.en;
+// the same Sinhala word is often typed with ල/ළ, න/ණ, ශ/ෂ or a short/long vowel
+const srLoose = v => stockNameKey(String(v || '')).replace(/[\u200c\u200d.,()\-]/g, '').replaceAll('ළ', 'ල').replaceAll('ණ', 'න').replaceAll('ෂ', 'ශ').replaceAll('ූ', 'ු').replaceAll('ී', 'ි').replace(/\s+/g, ' ').trim();
+async function loadStoreItems(active) {
+  if (!active || Date.now() - storeListAt < 300000) return;
+  const r = await syncFetch('/rest/v1/rpc/snacks_store_items', {}, active.access_token);
+  if (!r || !Array.isArray(r.items)) return;
+  storeList = {items:r.items, sacks:r.sacks || {}, links:r.links || {}}; storeListAt = Date.now();
+  localStorage.setItem(storeListKey, JSON.stringify(storeList));
+  if (srDraft && !byId('sr-form').contains(document.activeElement)) { srDraft.items.forEach(srAutoLink); drawStoreDraft(); }
+}
+// Point a line at a Main Stores item. g/kg and ml/l convert by themselves; pieces, packs and tins take the store's unit.
+function srLinkTo(item, store) {
+  const from = srGroup(item.unit), to = srGroup(store.u);
+  item.sid = store.id;
+  if (from === to) { if (to === 'count') item.unit = store.u; delete item.need; return; }
+  if (item.qty != null) item.need = number.format(item.qty) + ' ' + item.unit;
+  item.unit = to === 'mass' ? 'kg' : to === 'volume' ? 'l' : store.u;
+  item.qty = null; item.recipe = null; delete item.packs; delete item.packSize;
+}
+function srAutoLink(item) {
+  if (srStore(item.sid) || !storeList.items.length) return;
+  const known = srStore(storeList.links[item.name.trim().toLowerCase()]);
+  if (known) { srLinkTo(item, known); return; }
+  for (const key of [stockNameKey, srLoose]) {
+    const hits = storeList.items.filter(i => [i.si, i.en].some(n => n && key(n) === key(item.name)));
+    const same = hits.filter(i => srGroup(i.u) === srGroup(item.unit)), pick = same.length ? same : hits;
+    if (pick.length === 1) { srLinkTo(item, pick[0]); return; }
+    if (pick.length) return; // more than one: a person chooses
+  }
+}
+function srSearch(host, text, onPick) {
+  const words = srLoose(text).split(' ').filter(Boolean);
+  const hits = !words.length ? [] : storeList.items.filter(i => { const k = srLoose(i.si + ' ' + i.en + ' ' + i.id + (/es+en[cs]e/i.test(i.en) ? ' essence එසන්ස්' : '')); return words.every(w => k.includes(w)); })
+    .sort((a, b) => Number(srLoose(b.si).startsWith(words[0]) || srLoose(b.en).startsWith(words[0])) - Number(srLoose(a.si).startsWith(words[0]) || srLoose(a.en).startsWith(words[0])));
+  host.replaceChildren(...hits.slice(0, 12).map(i => { const b = element('button', srStoreName(i) + ' · ' + i.u); b.type = 'button'; b.className = 'secondary'; b.dataset.id = i.id; b.onclick = () => onPick(i); return b; }),
+    ...(words.length && !hits.length && storeList.items.length ? [element('p', 'Main Stores list එකේ නැහැ. වෙන නමකින් හොයන්න. / Not in Main Stores.')] : []),
+    ...(hits.length > 12 ? [element('p', 'තව ' + (hits.length - 12) + 'ක් තියෙනවා, තව අකුරක් දෙකක් ලියන්න.')] : []));
+}
+const srSacks = i => i.packs && i.packSize ? number.format(i.packs) + (srGroup(i.unit) === 'volume' ? ' බෝතල්' : ' මිටි') + ' × ' + number.format(i.packSize) + ' ' + i.unit : '';
+function srSetQty(item, qty) {
+  item.qty = qty;
+  if (item.packSize) { const packs = qty > 0 ? round3(qty / item.packSize) : 0;
+    if (packs > 0 && Math.abs(packs * item.packSize - qty) <= 0.01) item.packs = packs; else { delete item.packs; delete item.packSize; } }
+}
+function srPickAdd(store) {
+  srAddItem = store; srAddFree = '';
+  byId('sr-add-list').replaceChildren();
+  const picked = byId('sr-add-picked'); picked.hidden = !store; picked.textContent = store ? '✓ ' + srStoreName(store) + ' (' + store.u + ')' : '';
+  const group = store ? srGroup(store.u) : '', units = byId('sr-add-unit');
+  if (!store) units.replaceChildren(...ingredientUnits.map(u => new Option(u, u)));
+  else if (group === 'count') units.replaceChildren(new Option(store.u, store.u));
+  else units.replaceChildren(...(group === 'mass' ? ['kg', 'g'] : ['l', 'ml']).map(u => new Option(u, u)),
+    new Option(group === 'mass' ? 'මිටි / sacks' : 'බෝතල්, කෑන් / cans', 'sack'));
+  if (store) { byId('sr-add-name').value = store.si || store.en; byId('sr-add-sack').value = storeList.sacks[store.id] ?? ''; }
+  srSackField();
+}
+function srSackField() {
+  const on = byId('sr-add-unit').value === 'sack'; byId('sr-add-sack-label').hidden = !on;
+  if (on) byId('sr-add-sack-text').textContent = srGroup(srAddItem.u) === 'mass' ? 'මිටියක kg කීයද / kg in one sack' : 'එකක l කීයද / litres in one';
+}
 function srNewId(day) {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rnd = crypto.getRandomValues(new Uint8Array(4));
   return 'SR' + day.slice(2).replaceAll('-', '') + '-' + Array.from(rnd, b => abc[b % abc.length]).join('');
@@ -2552,8 +2633,8 @@ function openStoreDraft(draft) {
   byId('sr-title').textContent = draft.isNew ? 'New bill · ' + draft.id : 'Edit bill · ' + draft.id;
   byId('sr-note').value = draft.note || '';
   byId('sr-from').textContent = draft.isNew ? (draft.sheets ? draft.sheets + ' batch sheet(s) · Main Stores items from the recipes' : 'No new batch sheets – add items by hand.') : 'Changes are saved with your name and time.';
-  const units = byId('sr-add-unit'); units.replaceChildren(...ingredientUnits.map(u => new Option(u, u)));
-  byId('sr-names').replaceChildren(...[...new Set(Object.values(catalog.recipes || {}).flatMap(r => (r?.lines || []).filter(l => l.source === 'store').map(l => l.name)))].map(n => new Option(n)));
+  byId('sr-add-name').value = ''; byId('sr-add-qty').value = ''; srPickAdd(null);
+  srDraft.items.forEach(srAutoLink);
   drawStoreDraft();
   byId('sr-form').scrollIntoView({block:'start'});
 }
@@ -2566,24 +2647,62 @@ function drawStoreDraft() {
     if (item.recipe !== null && item.recipe !== undefined && Number(item.qty) !== Number(item.recipe)) tr.className = 'changed';
     const qty = element('input'); qty.type = 'number'; qty.min = '0'; qty.step = '0.001'; qty.inputMode = 'decimal';
     qty.value = item.qty ?? ''; qty.placeholder = 'as needed'; qty.dataset.i = i;
-    qty.oninput = () => { srDraft.items[i].qty = qty.value === '' ? null : qty.valueAsNumber; srConfirming = false; byId('sr-confirm').textContent = '';
+    const sacks = element('small', srSacks(item));
+    qty.oninput = () => { srSetQty(item, qty.value === '' ? null : qty.valueAsNumber); sacks.textContent = srSacks(item); srConfirming = false; byId('sr-confirm').textContent = '';
       tr.className = item.recipe != null && Number(srDraft.items[i].qty) !== Number(item.recipe) ? 'changed' : ''; };
     const del = element('button', '✕'); del.type = 'button'; del.className = 'secondary';
     del.onclick = () => { srDraft.items.splice(i, 1); srConfirming = false; drawStoreDraft(); };
     const q = element('td'); q.append(qty); const d = element('td'); d.append(del);
-    const rc = element('td', item.recipe == null ? (item.fromSheet === false ? 'added' : '—') : number.format(item.recipe)); rc.className = 'num';
-    tr.append(element('td', item.name), element('td', item.unit), rc, q, d);
+    const rc = element('td', item.recipe == null ? (item.fromSheet === false ? 'added' : '—') : number.format(item.recipe)); rc.className = 'num'; if (item.recipe != null) rc.dataset.l = 'Recipe: ';
+    const nm = element('td', item.name), store = srStore(item.sid);
+    if (store) {
+      const ok = element('small', '✓ Main Stores: ' + srStoreName(store)); ok.className = 'ok';
+      if (![store.si, store.en].includes(item.name)) nm.append(ok);
+      if (item.need) { const need = element('small', 'Recipe එකේ ' + item.need + '. මෙතන ' + item.unit + ' වලින් දාන්න.'); need.className = 'warn'; nm.append(need); }
+    } else if (storeList.items.length) { const no = element('small', '⚠ Main Stores item එක තෝරලා නැහැ'); no.className = 'warn'; nm.append(no); }
+    if (storeList.items.length && (!store || ![store.si, store.en].includes(item.name))) {
+      const link = element('button', store ? 'වෙනස් කරන්න / Change' : 'තෝරන්න / Choose'); link.type = 'button'; link.className = 'secondary sr-link';
+      link.onclick = () => {
+        link.hidden = true;
+        const box = element('input'), list = element('div'); box.placeholder = 'නම හොයන්න / Search'; box.autocomplete = 'off'; box.className = 'sr-find'; list.className = 'sr-pick';
+        const pick = found => { srLinkTo(item, found); srConfirming = false; drawStoreDraft(); };
+        box.oninput = () => srSearch(list, box.value, pick);
+        nm.append(box, list); box.value = item.name.split(' ')[0]; srSearch(list, box.value, pick); box.focus(); box.select();
+      };
+      nm.append(link);
+    }
+    nm.append(sacks);
+    tr.append(nm, element('td', item.unit), rc, q, d);
     body.append(tr);
   });
   table.replaceChildren(head, body);
   byId('sr-confirm').textContent = '';
 }
+byId('sr-add-name').oninput = () => { const text = byId('sr-add-name').value; if (srAddItem) { srPickAdd(null); byId('sr-add-name').value = text; } srAddFree = ''; srSearch(byId('sr-add-list'), text, srPickAdd); };
+byId('sr-add-unit').onchange = srSackField;
 byId('sr-add').onclick = () => {
-  const name = byId('sr-add-name').value.trim(), qty = byId('sr-add-qty').valueAsNumber, unit = byId('sr-add-unit').value;
+  const name = byId('sr-add-name').value.trim(), qty = byId('sr-add-qty').valueAsNumber;
   if (!name || !(qty > 0)) { notify('නම සහ ප්‍රමාණය දාන්න. / Enter name and quantity.'); return; }
-  const same = srDraft.items.find(i => stockNameKey(i.name) === stockNameKey(name) && i.unit === unit);
-  if (same) same.qty = round3((Number(same.qty) || 0) + qty); else srDraft.items.push({name, unit, recipe:null, qty:round3(qty), fromSheet:false});
-  byId('sr-add-name').value = ''; byId('sr-add-qty').value = ''; srConfirming = false;
+  if (!srAddItem && storeList.items.length) {
+    const exact = storeList.items.filter(i => [i.si, i.en].some(n => n && stockNameKey(n) === stockNameKey(name)));
+    if (exact.length === 1 && srGroup(exact[0].u) === srGroup(byId('sr-add-unit').value)) { const u = byId('sr-add-unit').value; srPickAdd(exact[0]); if (srGroup(u) !== 'count') byId('sr-add-unit').value = u; }
+    else if (srAddFree !== name) { srAddFree = name; notify('ලැයිස්තුවෙන් item එක තෝරන්න. Main Stores එකේ නැති දෙයක් නම් Add නැවත ඔබන්න. / Choose from the list, or tap Add again if Main Stores does not have it.');
+      srSearch(byId('sr-add-list'), name, srPickAdd); return; }
+  }
+  let unit = byId('sr-add-unit').value; const line = {name, recipe:null, fromSheet:false};
+  if (srAddItem) line.sid = srAddItem.id;
+  if (unit === 'sack') {
+    const size = byId('sr-add-sack').valueAsNumber;
+    if (!(size > 0)) { notify('එක මිටියක ප්‍රමාණය දාන්න. / Enter the size of one sack.'); byId('sr-add-sack').focus(); return; }
+    unit = srGroup(srAddItem.u) === 'mass' ? 'kg' : 'l'; Object.assign(line, {packs:round3(qty), packSize:round3(size), qty:round3(round3(qty) * round3(size))});
+    storeList.sacks[srAddItem.id] = round3(size); localStorage.setItem(storeListKey, JSON.stringify(storeList));
+  } else line.qty = round3(qty);
+  line.unit = unit;
+  const same = srDraft.items.find(i => i.unit === unit && (line.sid ? i.sid === line.sid : !i.sid && stockNameKey(i.name) === stockNameKey(name)));
+  if (!same) srDraft.items.push(line);
+  else if (same.packSize && same.packSize === line.packSize) { same.packs = round3(same.packs + line.packs); same.qty = round3(same.packs * same.packSize); }
+  else { same.qty = round3((Number(same.qty) || 0) + line.qty); delete same.packs; delete same.packSize; }
+  byId('sr-add-name').value = ''; byId('sr-add-qty').value = ''; srPickAdd(null); srConfirming = false; notify('');
   drawStoreDraft();
 };
 byId('sr-new').onclick = () => { const day = srDay(), from = srFromSheets(day);
@@ -2594,13 +2713,17 @@ byId('sr-cancel').onclick = () => { srDraft = null; byId('sr-form').hidden = tru
 byId('sr-form').onsubmit = event => {
   event.preventDefault();
   if (!srDraft) return;
-  const items = srDraft.items.map(i => ({name:i.name, unit:i.unit, recipe:i.recipe ?? null, qty:i.qty === '' || i.qty == null || Number.isNaN(i.qty) ? null : round3(Number(i.qty))}));
+  const items = srDraft.items.map(i => ({name:i.name, unit:i.unit, recipe:i.recipe ?? null, qty:i.qty === '' || i.qty == null || Number.isNaN(i.qty) ? null : round3(Number(i.qty)),
+    ...(i.sid ? {sid:i.sid} : {}), ...(i.packs && i.packSize ? {packs:i.packs, packSize:i.packSize} : {})}));
   if (!items.length) { byId('sr-confirm').textContent = 'අඩුම තරමේ එක item එකක් ඕනේ. / Add at least one item.'; return; }
   const bad = items.find(i => i.qty !== null && !(i.qty > 0));
   if (bad) { byId('sr-confirm').textContent = bad.name + ': ප්‍රමාණය 0ට වඩා වැඩි වෙන්න ඕනේ.'; return; }
+  const need = srDraft.items.find(i => i.need && i.qty == null);
+  if (need) { byId('sr-confirm').textContent = need.name + ': ප්‍රමාණය ' + need.unit + ' වලින් දාන්න. / Enter the quantity in ' + need.unit + '.'; return; }
+  const loose = storeList.items.length ? items.filter(i => !i.sid).length : 0;
   if (!srConfirming) {
     srConfirming = true;
-    byId('sr-confirm').textContent = items.length + ' items. තහවුරු කරන්න නැවත Save ඔබන්න. / Tap Save again to confirm.';
+    byId('sr-confirm').textContent = (loose ? '⚠ items ' + loose + 'ක් Main Stores එකට ගලපලා නැහැ. ' : '') + items.length + ' items. තහවුරු කරන්න නැවත Save ඔබන්න. / Tap Save again to confirm.';
     byId('sr-save').textContent = 'Confirm & save';
     return;
   }
@@ -2658,7 +2781,8 @@ function renderStoreSheet() {
   const issued = new Map((bill._issued || []).map(x => [x.line, x.qty]));
   bill.items.forEach((i, k) => { const tr = element('tr');
     const got = issued.has(k + 1) ? number.format(issued.get(k + 1)) : '';
-    for (const v of [k + 1, i.name, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty), got, '']) tr.append(element('td', String(v)));
+    const store = srStore(i.sid), shown = store && ![store.si, store.en].includes(i.name) ? i.name + ' → ' + (store.si || store.en) : i.name;
+    for (const v of [k + 1, shown, i.unit, i.recipe == null ? '—' : number.format(i.recipe), i.qty == null ? 'as needed' : number.format(i.qty) + (srSacks(i) ? ' (' + srSacks(i) + ')' : ''), got, '']) tr.append(element('td', String(v)));
     table.append(tr); });
   const sign = element('div'); sign.className = 'sign';
   sign.append(element('div', 'Checked by / පරීක්ෂා කළේ'), element('div', 'Bakery Supervisor / බේකරි අධීක්ෂක'), element('div', 'Collected by / රැගෙන ගියේ'));
@@ -2672,6 +2796,7 @@ async function postStoreRequests(active) {
   if (activeView !== 'store-request' && !queue.length) return;
   srSyncing = true;
   try {
+    try { await loadStoreItems(active); } catch { /* the saved copy of the list is used */ }
     const days = [...new Set([...queue.map(b => b.day), ...(activeView === 'store-request' ? [srDay()] : [])])];
     for (const day of days) {
       const send = queue.filter(b => b.day === day).slice(0, 20);

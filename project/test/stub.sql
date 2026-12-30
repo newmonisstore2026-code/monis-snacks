@@ -17,3 +17,7 @@ begin
 end $$;
 create table if not exists snacks_private.recipe_catalog (singleton boolean primary key default true, revision int not null default 1, recipes jsonb not null default '{}');
 insert into snacks_private.recipe_catalog values (true, 1, '{}') on conflict do nothing;
+
+-- Main Stores item list as the Recipe link keeps it
+create schema if not exists recipe_private;
+create table if not exists recipe_private.store_items (item_id text primary key, en text, si text, unit text, price numeric, prev numeric, changed_on date, hist jsonb, active boolean default true, updated_at timestamptz default now());
