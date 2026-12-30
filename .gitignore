@@ -1,0 +1,4 @@
+# local test output
+project/test/__pycache__/
+project/test/*.png
+project/test/*.pdf
