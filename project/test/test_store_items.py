@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SECRET = 'a' * 64
 ITEMS = [('S1', 'Sugar 50KG', 'සීනි මිටි', 'pcs'), ('S2', 'Sugar KG', 'සීනි', 'kg'), ('F1', 'Wheat flour', 'තිරිඟු පිටි', 'kg'), ('F2', 'Corn flour', 'ඉරිඟු පිටි', 'kg'),
          ('E1', 'Cake essence', 'කේක් රසකාරක', 'pcs'), ('E2', 'Vanilla Esense', 'වැනිලා', 'L'), ('G1', 'Eggs', 'බිත්තර', 'pcs'), ('O1', 'Vegetable oil', 'එළවලු තෙල්', 'L'),
-         ('N1', 'Onion', 'රට ලූණු', 'kg'), ('C1', 'Carrot', 'කැරට්', 'kg'), ('T1', 'Salmon', 'සැමන්', 'pcs'), ('X1', 'Old item', 'පරණ', 'kg')]
+         ('N1', 'Onion', 'රට ලූණු', 'kg'), ('C1', 'Carrot', 'කැරට්', 'kg'), ('T1', 'Salmon', 'සැමන්', 'pcs'), ('H1', 'Chicken Breast', 'Chicken Breast', 'kg'), ('M1', 'Green chili', 'අමුමිරිස්', 'kg'), ('J1', 'Ginger', 'ඉඟුරු', 'kg'), ('P1', 'Peanut', 'රට කජු', 'kg'), ('W1', 'Fresh milk', 'නැවුම් කිරි', 'L'), ('X1', 'Old item', 'පරණ', 'kg')]
 
 
 def refused(q, uid=None):
@@ -81,13 +81,15 @@ async def main(port):
         await sp.locator('.sr-bill', has_text=no).locator('button', has_text='Print').click(); await sp.wait_for_timeout(300)
         check('Printed bill shows the sacks', '150 (3 මිටි × 50 kg)' in await sp.inner_text('#sheet')); await sp.screenshot(path='/tmp/sr_print.png', full_page=True)
         # recipe lines: spelling differences, tins, oil in kg while the store keeps litres, and an unknown name
-        lines = [('කැරට්', 'kg', 1.7), ('රට ළූණු', 'kg', 1.8), ('බිත්තර', 'ගණන', 68), ('සැමන්', 'tin', 2), ('එළවළු තෙල්', 'kg', 3.4), ('මොසරෙල්ලා', 'g', 600)]
+        lines = [('කැරට්', 'kg', 1.7), ('රට ළූණු', 'kg', 1.8), ('බිත්තර', 'ගණන', 68), ('සැමන්', 'tin', 2), ('එළවළු තෙල්', 'kg', 3.4), ('මොසරෙල්ලා', 'g', 600), ('අමු මිරිස්', 'g', 15), ('ඉගුරු', 'g', 3), ('රටකජු', 'g', 50), ('කුකුළු මස්', 'g', 255)]
         await sp.evaluate("l => openStoreDraft({id:srNewId(srDay()), day:srDay(), isNew:true, items:l.map(([name,unit,qty])=>({name,unit,recipe:qty,qty})), requestIds:[], sheets:1, note:''})", lines)
-        t = [await rows().nth(i).inner_text() for i in range(6)]
-        check('Same name and near-same spelling match by themselves', '⚠' not in t[0] and 'රට ලූණු' in t[1]); unit = [await rows().nth(i).locator('td').nth(1).inner_text() for i in range(6)]; check('Eggs and tins take the store unit', unit[2:4] == ['pcs', 'pcs'], unit)
-        check('Oil: recipe kg, store litres → asks for litres', '3.4 kg' in t[4] and unit[4] == 'l' and await rows().nth(4).locator('input').input_value() == '', t[4]); check('Unknown name asks to choose', '⚠' in t[5])
-        await sp.click('#sr-save'); check('Cannot save before the litres are typed', 'වලින් දාන්න' in await sp.inner_text('#sr-confirm')); await rows().nth(4).locator('input[type=number]').fill('3.7')
+        t = [await rows().nth(i).inner_text() for i in range(10)]
+        check('Same name and near-same spelling match by themselves', '⚠' not in t[0] and 'රට ලූණු' in t[1]); unit = [await rows().nth(i).locator('td').nth(1).inner_text() for i in range(10)]; check('Eggs and tins take the store unit', unit[2:4] == ['pcs', 'pcs'], unit)
+        check('Oil: recipe kg, store litres → litres filled in, marked as about', '3.4 kg ≈' in t[4] and unit[4] == 'l' and await rows().nth(4).locator('input').input_value() == '3.7', t[4]); check('Unknown name asks to choose', '⚠' in t[5])
+        check('A space or ග/ඟ makes no difference', all('⚠' not in x and '✓' in x for x in t[6:9]), t[6:9])
+        await rows().nth(9).locator('.sr-link').click(); hits = await rows().nth(9).locator('.sr-pick button').all_inner_texts(); check('කුකුළු මස් finds the chicken that is only in English', len(hits) == 1 and 'Chicken Breast' in hits[0], hits); await rows().nth(9).locator('.sr-pick button').first.click()
         await rows().nth(5).locator('.sr-link').click(); await rows().nth(5).locator('.sr-find').fill('vanilla'); await rows().nth(5).locator('.sr-pick button').first.click()
+        await sp.click('#sr-save'); check('Cannot save before a quantity in the store unit is typed', 'වලින් දාන්න' in await sp.inner_text('#sr-confirm'))
         check('Choosing by hand works', 'Vanilla' in await rows().nth(5).inner_text()); await rows().nth(5).locator('input[type=number]').fill('1'); await sp.screenshot(path='/tmp/sr_recipe.png', full_page=True)
         await sp.click('#sr-save'); await sp.click('#sr-save'); await sp.wait_for_timeout(2500)
         # a second phone learns the choices

@@ -124,6 +124,7 @@ td:last-child,th:last-child{text-align:right}
 #sr-items .sr-link{min-height:38px;margin-top:4px;font-size:.9em}
 .sr-pick{display:grid;gap:6px;margin:6px 0}.sr-pick button{text-align:left;min-height:44px}.sr-pick p{margin:0}
 #sr-add-picked{color:#1e6b2d;font-weight:700;margin:4px 0}
+#sr-items th:nth-child(2),#sr-items td:nth-child(2){word-break:normal;overflow-wrap:normal;white-space:nowrap}
 @media screen and (max-width:640px){
 #sr-items>tr{display:none}#sr-items,#sr-items tbody{display:block}
 #sr-items tbody tr{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:4px 8px;padding:10px 6px;border-bottom:1px solid #ccc}
@@ -622,7 +623,7 @@ td:last-child,th:last-child{text-align:right}
 </main>
 <script>
 const nativeShell = location.hostname === 'appassets.androidplatform.net';
-const webAppVersion = '1.0.47';
+const webAppVersion = '1.0.48';
 function openPrintView() {
   if (nativeShell) location.href = '/print-request';
   else setTimeout(() => window.print(), 60);
@@ -2563,8 +2564,15 @@ let storeList = JSON.parse(localStorage.getItem(storeListKey) || '{"items":[],"s
 const srGroup = u => ({g:'mass', kg:'mass', ml:'volume', l:'volume'})[String(u || '').trim().toLowerCase()] || 'count';
 const srStore = id => id ? storeList.items.find(i => i.id === id) : undefined;
 const srStoreName = i => i.si && i.en && i.si !== i.en ? i.si + ' / ' + i.en : i.si || i.en;
-// the same Sinhala word is often typed with ල/ළ, න/ණ, ශ/ෂ or a short/long vowel
-const srLoose = v => stockNameKey(String(v || '')).replace(/[\u200c\u200d.,()\-]/g, '').replaceAll('ළ', 'ල').replaceAll('ණ', 'න').replaceAll('ෂ', 'ශ').replaceAll('ූ', 'ු').replaceAll('ී', 'ි').replace(/\s+/g, ' ').trim();
+// The same Sinhala word is often typed with ල/ළ, න/ණ, ග/ඟ, ැ/ෙ or a short/long vowel, and with or without a space.
+const srSame = [['ළ','ල'],['ණ','න'],['ෂ','ශ'],['ඟ','ග'],['ඬ','ඩ'],['ඳ','ද'],['ඹ','බ'],['ූ','ු'],['ී','ි'],['ැ','ෙ'],['ෑ','ෙ'],['ේ','ෙ'],['ෝ','ො']];
+const srLoose = v => srSame.reduce((t, [x, y]) => t.replaceAll(x, y), stockNameKey(String(v || '')).replace(/[\u200c\u200d.,()\-]/g, '')).replace(/\s+/g, ' ').trim();
+const srTight = v => srLoose(v).replaceAll(' ', '');
+// Everyday words for items that Main Stores keeps under an English or another name (search only – a person still chooses).
+const srAlso = [[/es+en[cs]e/i, 'essence එසන්ස්'], [/chicken/i, 'කුකුළු මස් චිකන්'], [/^onion/i, 'රට ලූනු බී ලූනු ලොකු ලූනු රතු ලූනු'], [/milk/i, 'මිල්ක් කිරි'], [/butter/i, 'බටර්'], [/cheese|mozzarella/i, 'චීස්'], [/fish/i, 'මාළු'], [/egg/i, 'බිත්තර']];
+const srHay = i => { const t = i.si + ' ' + i.en + ' ' + i.id + ' ' + srAlso.filter(([re]) => re.test(i.en)).map(([, w]) => w).join(' '); return srLoose(t) + ' ' + srTight(i.si) + ' ' + srTight(i.en); };
+// kg in one litre, for recipes that weigh what the store keeps in litres
+const srDensity = i => /oil/i.test(i.en) && !/oil paper/i.test(i.en) ? 0.92 : /^fresh milk|^milk$/i.test(i.en) ? 1.03 : 0;
 async function loadStoreItems(active) {
   if (!active || Date.now() - storeListAt < 300000) return;
   const r = await syncFetch('/rest/v1/rpc/snacks_store_items', {}, active.access_token);
@@ -2578,15 +2586,17 @@ function srLinkTo(item, store) {
   const from = srGroup(item.unit), to = srGroup(store.u);
   item.sid = store.id;
   if (from === to) { if (to === 'count') item.unit = store.u; delete item.need; return; }
-  if (item.qty != null) item.need = number.format(item.qty) + ' ' + item.unit;
+  const had = item.qty, unit = String(item.unit).trim().toLowerCase(), density = from === 'mass' && to === 'volume' ? srDensity(store) : 0;
+  if (had != null) item.need = number.format(had) + ' ' + item.unit;
   item.unit = to === 'mass' ? 'kg' : to === 'volume' ? 'l' : store.u;
-  item.qty = null; item.recipe = null; delete item.packs; delete item.packSize;
+  item.qty = null; item.recipe = null; delete item.packs; delete item.packSize; delete item.about;
+  if (density && had > 0) { item.qty = Math.max(0.01, Math.round(had * (unit === 'g' ? 0.001 : 1) / density * 100) / 100); item.about = density; }
 }
 function srAutoLink(item) {
   if (srStore(item.sid) || !storeList.items.length) return;
   const known = srStore(storeList.links[item.name.trim().toLowerCase()]);
   if (known) { srLinkTo(item, known); return; }
-  for (const key of [stockNameKey, srLoose]) {
+  for (const key of [stockNameKey, srTight]) {
     const hits = storeList.items.filter(i => [i.si, i.en].some(n => n && key(n) === key(item.name)));
     const same = hits.filter(i => srGroup(i.u) === srGroup(item.unit)), pick = same.length ? same : hits;
     if (pick.length === 1) { srLinkTo(item, pick[0]); return; }
@@ -2595,11 +2605,12 @@ function srAutoLink(item) {
 }
 function srSearch(host, text, onPick) {
   const words = srLoose(text).split(' ').filter(Boolean);
-  const hits = !words.length ? [] : storeList.items.filter(i => { const k = srLoose(i.si + ' ' + i.en + ' ' + i.id + (/es+en[cs]e/i.test(i.en) ? ' essence එසන්ස්' : '')); return words.every(w => k.includes(w)); })
-    .sort((a, b) => Number(srLoose(b.si).startsWith(words[0]) || srLoose(b.en).startsWith(words[0])) - Number(srLoose(a.si).startsWith(words[0]) || srLoose(a.en).startsWith(words[0])));
+  const starts = i => srLoose(i.si).startsWith(words[0]) || srLoose(i.en).startsWith(words[0]);
+  const hits = !words.length ? [] : storeList.items.filter(i => { const k = srHay(i); return words.every(w => k.includes(w)); }).sort((a, b) => starts(b) - starts(a));
   host.replaceChildren(...hits.slice(0, 12).map(i => { const b = element('button', srStoreName(i) + ' · ' + i.u); b.type = 'button'; b.className = 'secondary'; b.dataset.id = i.id; b.onclick = () => onPick(i); return b; }),
     ...(words.length && !hits.length && storeList.items.length ? [element('p', 'Main Stores list එකේ නැහැ. වෙන නමකින් හොයන්න. / Not in Main Stores.')] : []),
     ...(hits.length > 12 ? [element('p', 'තව ' + (hits.length - 12) + 'ක් තියෙනවා, තව අකුරක් දෙකක් ලියන්න.')] : []));
+  return hits.length;
 }
 const srSacks = i => i.packs && i.packSize ? number.format(i.packs) + (srGroup(i.unit) === 'volume' ? ' බෝතල්' : ' මිටි') + ' × ' + number.format(i.packSize) + ' ' + i.unit : '';
 function srSetQty(item, qty) {
@@ -2658,7 +2669,7 @@ function drawStoreDraft() {
     if (store) {
       const ok = element('small', '✓ Main Stores: ' + srStoreName(store)); ok.className = 'ok';
       if (![store.si, store.en].includes(item.name)) nm.append(ok);
-      if (item.need) { const need = element('small', 'Recipe එකේ ' + item.need + '. මෙතන ' + item.unit + ' වලින් දාන්න.'); need.className = 'warn'; nm.append(need); }
+      if (item.need) { const need = element('small', 'Recipe එකේ ' + item.need + (item.about ? ' ≈ ' + item.unit + ' ගාන දාලා තියෙනවා (1 l = ' + item.about + ' kg). වෙනස් කරන්න පුළුවන්.' : '. මෙතන ' + item.unit + ' වලින් දාන්න.')); need.className = item.about ? 'ok' : 'warn'; nm.append(need); }
     } else if (storeList.items.length) { const no = element('small', '⚠ Main Stores item එක තෝරලා නැහැ'); no.className = 'warn'; nm.append(no); }
     if (storeList.items.length && (!store || ![store.si, store.en].includes(item.name))) {
       const link = element('button', store ? 'වෙනස් කරන්න / Change' : 'තෝරන්න / Choose'); link.type = 'button'; link.className = 'secondary sr-link';
@@ -2667,7 +2678,9 @@ function drawStoreDraft() {
         const box = element('input'), list = element('div'); box.placeholder = 'නම හොයන්න / Search'; box.autocomplete = 'off'; box.className = 'sr-find'; list.className = 'sr-pick';
         const pick = found => { srLinkTo(item, found); srConfirming = false; drawStoreDraft(); };
         box.oninput = () => srSearch(list, box.value, pick);
-        nm.append(box, list); box.value = item.name.split(' ')[0]; srSearch(list, box.value, pick); box.focus(); box.select();
+        nm.append(box, list); box.value = item.name; // the whole name first, then its first word
+        if (!srSearch(list, box.value, pick)) { box.value = item.name.trim().split(/\s+/)[0]; srSearch(list, box.value, pick); }
+        box.focus(); box.select();
       };
       nm.append(link);
     }
